@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>(주)제이비지종합건설 전자세금계산서 ERP</title>
+<meta name="viewport" content="width=1360">
+<style>
+:root{
+  --navy:#12335c; --navy2:#1b4a80; --blue:#1d4ed8; --blue-soft:#eef4ff; --red:#c0392b; --red-soft:#fff5f4;
+  --bg:#f3f5f9; --line:#d8dee9; --text:#1c2534; --muted:#69758a; --ok:#0f7a4d; --ok-soft:#e8f7f0;
+  --warn:#b45309; --warn-soft:#fff7e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--text); font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+a{color:var(--blue)}
+.hidden{display:none !important}
+
+/* ---------- 로그인 ---------- */
+#loginScreen{
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(140deg,#0d2542 0%,#173f6d 55%,#22588f 100%);
+}
+.login-card{
+  width:420px; background:#fff; border-radius:14px; padding:34px 34px 28px;
+  box-shadow:0 24px 60px rgba(4,20,40,.35);
+}
+.login-card .logo{font-size:26px; text-align:center}
+.login-card h1{font-size:19px; margin:10px 0 2px; text-align:center; color:var(--navy)}
+.login-card .sub{text-align:center; color:var(--muted); font-size:12.5px; margin-bottom:22px; letter-spacing:.2px}
+.login-card label{display:block; font-size:12.5px; color:var(--muted); margin:12px 0 6px; font-weight:600}
+.login-card input{
+  width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px;
+}
+.login-card input:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.login-card .btn-login{
+  width:100%; margin-top:18px; padding:12px; border:0; border-radius:8px; background:var(--navy);
+  color:#fff; font-size:15px; font-weight:700; cursor:pointer;
+}
+.login-card .btn-login:hover{background:var(--navy2)}
+.login-msg{min-height:20px; margin-top:12px; font-size:12.5px; color:var(--red); text-align:center}
+.login-foot{margin-top:16px; font-size:11.5px; color:#94a0b4; text-align:center; line-height:1.6}
+
+/* ---------- 상단 ---------- */
+.topbar{
+  display:flex; align-items:center; gap:10px; padding:0 18px; height:62px;
+  background:var(--navy); color:#fff; box-shadow:0 2px 6px rgba(10,25,45,.25);
+  position:sticky; top:0; z-index:40;
+}
+.brand{display:flex; align-items:baseline; gap:8px; font-weight:800; font-size:17px; letter-spacing:-.3px; white-space:nowrap}
+.brand small{font-weight:600; font-size:12.5px; color:#a8c6e8; letter-spacing:0}
+.topbar .spacer{flex:1}
+.hbtn{
+  display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 11px; border-radius:7px;
+  border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.07); color:#fff;
+  font-size:12.5px; cursor:pointer; white-space:nowrap;
+}
+.hbtn:hover{background:rgba(255,255,255,.18)}
+.hbtn.ghost{border-color:transparent; background:transparent}
+.balance-chip{
+  display:flex; align-items:center; gap:7px; height:32px; padding:0 12px; border-radius:7px;
+  background:rgba(255,255,255,.12); font-size:12.5px; white-space:nowrap;
+}
+.balance-chip b{font-size:13.5px; color:#ffe08a}
+.balance-chip .dot{width:7px;height:7px;border-radius:50%;background:#7ee2b0}
+.balance-chip .dot.off{background:#f0b45c}
+.mini-badge{
+  font-size:10.5px; padding:1px 6px; border-radius:20px; background:rgba(255,255,255,.2); color:#fff;
+}
+.mini-badge.on{background:#0f7a4d}
+.who{display:flex; flex-direction:column; line-height:1.15; font-size:12px; padding-left:4px; border-left:1px solid rgba(255,255,255,.25)}
+.who b{font-size:13px}
+.who span{color:#a8c6e8; font-size:11px}
+
+/* ---------- 탭 ---------- */
+.tabs{display:flex; gap:2px; background:#fff; border-bottom:1px solid var(--line); padding:0 18px}
+.tab{
+  border:0; background:transparent; padding:14px 20px 12px; font-size:14.5px; font-weight:700; color:var(--muted);
+  cursor:pointer; border-bottom:3px solid transparent;
+}
+.tab:hover{color:var(--navy)}
+.tab.active{color:var(--navy); border-bottom-color:var(--blue)}
+
+main{padding:18px 22px 40px; max-width:1500px; margin:0 auto}
+
+/* ---------- 공용 판넬 ---------- */
+.panel{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:16px}
+.panel-head{display:flex; align-items:center; gap:10px; margin-bottom:14px}
+.panel-head h2{font-size:16px; margin:0; color:var(--navy)}
+.panel-head .hint{font-size:12px; color:var(--muted)}
+.row{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap}
+.field{display:flex; flex-direction:column; gap:5px}
+.field label{font-size:11.5px; color:var(--muted); font-weight:700; letter-spacing:.2px}
+.field input,.field select,.field textarea{
+  height:36px; padding:0 10px; border:1px solid var(--line); border-radius:7px; background:#fff;
+}
+.field textarea{height:auto; padding:8px 10px; resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.1)}
+.field input[readonly]{background:#f6f8fb; color:#3c4a5f}
+.grow{flex:1}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px;
+  border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--text); font-weight:700;
+  cursor:pointer; white-space:nowrap;
+}
+.btn:hover{background:#f7f9fc}
+.btn.primary{background:var(--blue); border-color:var(--blue); color:#fff}
+.btn.primary:hover{background:#1a46c2}
+.btn.navy{background:var(--navy); border-color:var(--navy); color:#fff}
+.btn.navy:hover{background:var(--navy2)}
+.btn.danger{background:#fff; border-color:#ebc7c1; color:var(--red)}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.sm{height:29px; padding:0 9px; font-size:12.5px; border-radius:6px}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+
+/* ---------- 발행 탭 ---------- */
+.issue-top{display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap}
+.picker{position:relative; min-width:360px; flex:1}
+.picker input{width:100%}
+.picker-list{
+  position:absolute; left:0; right:0; top:calc(100% + 4px); background:#fff; border:1px solid var(--line);
+  border-radius:9px; box-shadow:0 12px 30px rgba(15,30,60,.16); max-height:310px; overflow:auto; z-index:30; display:none;
+}
+.picker-list.open{display:block}
+.picker-item{padding:9px 12px; cursor:pointer; border-bottom:1px solid #f0f3f8; display:flex; gap:8px; align-items:center}
+.picker-item:last-child{border-bottom:0}
+.picker-item:hover,.picker-item.hl{background:var(--blue-soft)}
+.picker-item .nm{font-weight:700}
+.picker-item .bz{color:var(--muted); font-size:12px}
+.picker-item .grp{margin-left:auto; font-size:11px; color:#8190a6}
+.picker-empty{padding:12px; color:var(--muted); font-size:12.5px}
+
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.seg button{border:0; background:#fff; padding:0 16px; height:36px; cursor:pointer; font-weight:700; color:var(--muted)}
+.seg button.on{background:var(--navy); color:#fff}
+
+.cards{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px}
+.card{border:1.5px solid var(--line); border-radius:12px; padding:14px 16px 16px; background:#fff}
+.card.sup{border-color:#e0a49c; background:linear-gradient(#fffdfc,#fff)}
+.card.buy{border-color:#a9c0ee; background:linear-gradient(#fcfdff,#fff)}
+.card-head{display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.card-head .tag{font-size:11px; font-weight:800; color:#fff; padding:2px 8px; border-radius:20px}
+.card.sup .tag{background:var(--red)}
+.card.buy .tag{background:var(--blue)}
+.card-head h3{margin:0; font-size:14.5px}
+.card-head .note{margin-left:auto; font-size:11.5px; color:var(--muted)}
+.card .grid{display:grid; grid-template-columns:110px 1fr 100px 1fr; gap:8px 10px; align-items:center}
+.card .grid .k{font-size:12px; color:var(--muted); font-weight:700}
+.card .grid input{height:32px; padding:0 9px; border:1px solid var(--line); border-radius:6px; width:100%}
+.card .grid input:focus{outline:none;border-color:var(--blue)}
+.card .grid .full{grid-column:1 / -1}
+
+.items-wrap{margin-top:16px}
+.items-table{width:100%; border-collapse:collapse}
+.items-table th{
+  background:#eef2f9; font-size:12px; color:#3d4a60; padding:8px 6px; border:1px solid var(--line); font-weight:700;
+}
+.items-table td{border:1px solid var(--line); padding:3px}
+.items-table input{width:100%; border:0; height:32px; padding:0 7px; background:transparent}
+.items-table input:focus{outline:2px solid rgba(29,78,216,.35); border-radius:4px}
+.items-table td.amt input{text-align:right}
+.items-table .del{width:34px; text-align:center}
+.items-table .del button{border:0; background:transparent; color:#9aa7bb; cursor:pointer; font-size:15px}
+.items-table .del button:hover{color:var(--red)}
+.items-foot{display:flex; align-items:center; gap:10px; margin-top:10px}
+.totals{display:flex; gap:26px; margin-left:auto; align-items:center; font-size:13px}
+.totals .t{display:flex; gap:8px; align-items:baseline}
+.totals .t span{color:var(--muted); font-size:12px}
+.totals .t b{font-size:15px; font-variant-numeric:tabular-nums}
+.totals .t.total b{color:var(--blue); font-size:17px}
+
+.issue-bar{display:flex; gap:12px; align-items:flex-end; margin-top:16px}
+.issue-bar .memo{flex:1}
+.issuer-note{font-size:12px; color:var(--muted); margin:0 0 8px}
+.issue-result{
+  margin-top:14px; border:1px solid #bfe3d0; background:var(--ok-soft); border-radius:10px; padding:12px 14px;
+  display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+}
+.issue-result.warn{border-color:#f2d9a5; background:var(--warn-soft)}
+.issue-result .r-title{font-weight:800; color:var(--ok)}
+.issue-result.warn .r-title{color:var(--warn)}
+.issue-result .kv{font-size:12.5px; color:#3d4a60}
+.issue-result .kv b{color:var(--text)}
+
+/* ---------- 목록 ---------- */
+.filters{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap}
+.summary{display:flex; gap:22px; margin-left:auto; font-size:12.5px; color:var(--muted); align-items:center}
+.summary b{color:var(--navy); font-size:14px}
+table.list{width:100%; border-collapse:collapse; margin-top:14px}
+table.list th{
+  background:#eef2f9; border-bottom:1px solid var(--line); padding:9px 8px; font-size:12px; color:#3d4a60;
+  text-align:left; font-weight:700; white-space:nowrap;
+}
+table.list td{padding:9px 8px; border-bottom:1px solid #edf0f6; font-size:13px; vertical-align:middle}
+table.list tr:hover td{background:#fafbfe}
+table.list td.num{text-align:right; font-variant-numeric:tabular-nums}
+table.list td.actions{white-space:nowrap; text-align:right}
+.status{font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:20px; white-space:nowrap}
+.status.발행완료{background:#e8f0ff; color:#1b4a9c}
+.status.국세청전송{background:#e6f7ee; color:#0f7a4d}
+.status.테스트발행{background:var(--warn-soft); color:var(--warn)}
+.status.발행취소{background:#f1f2f6; color:#7b8698}
+.empty{padding:40px 0; text-align:center; color:var(--muted)}
+
+/* ---------- 거래처 ---------- */
+.client-toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.client-toolbar .search{min-width:300px; flex:1}
+.pager{display:flex; gap:6px; justify-content:center; margin-top:14px; align-items:center}
+.pager button{min-width:32px; height:30px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font-size:12.5px}
+.pager button.on{background:var(--navy); color:#fff; border-color:var(--navy)}
+.pager .info{font-size:12px; color:var(--muted); margin:0 10px}
+
+/* ---------- 모달 ---------- */
+.backdrop{
+  position:fixed; inset:0; background:rgba(11,22,40,.45); display:flex; align-items:flex-start; justify-content:center;
+  z-index:100; padding:40px 16px; overflow:auto;
+}
+.modal{background:#fff; border-radius:14px; width:760px; max-width:100%; box-shadow:0 30px 70px rgba(5,15,35,.35)}
+.modal.narrow{width:520px}
+.modal.wide{width:1040px}
+.modal-head{display:flex; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line)}
+.modal-head h3{margin:0; font-size:16px; color:var(--navy)}
+.modal-head .x{margin-left:auto; border:0; background:transparent; font-size:20px; color:#94a0b4; cursor:pointer; line-height:1}
+.modal-body{padding:18px 20px; max-height:70vh; overflow:auto}
+.modal-foot{padding:14px 20px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:flex-end; align-items:center}
+.form-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
+.form-grid .full{grid-column:1/-1}
+.form-grid .field input,.form-grid .field select{height:36px}
+.modal .note{font-size:12px; color:var(--muted); line-height:1.6; background:#f6f8fc; border-radius:8px; padding:9px 12px; margin:0 0 14px}
+.modal .note b{color:var(--navy)}
+
+#toast{
+  position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+  background:#16233a; color:#fff; padding:11px 18px; border-radius:9px; font-size:13.5px; z-index:200;
+  transition:all .18s ease; max-width:70vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+#toast.err{background:#8f2318}
+#toast.ok{background:#136b47}
+
+.loading{display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ================= 로그인 ================= -->
+<div id="loginScreen">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="logo">🧾</div>
+    <h1>(주)제이비지종합건설</h1>
+    <div class="sub">전자세금계산서 ERP</div>
+    <label for="loginName">이름(직원명)</label>
+    <input id="loginName" name="name" placeholder="예) 손춘목" autocomplete="username">
+    <label for="loginPw">비밀번호</label>
+    <input id="loginPw" name="password" type="password" placeholder="비밀번호" autocomplete="current-password">
+    <button class="btn-login" type="submit" id="loginBtn">로그인</button>
+    <div class="login-msg" id="loginMsg"></div>
+    <div class="login-foot">로그인 후 로그아웃 전까지 세션이 유지됩니다.<br>비밀번호 5회 오류 시 10분간 잠깁니다.</div>
+  </form>
+</div>
+
+<!-- ================= 본문 ================= -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">🏢 (주)제이비지종합건설 <small>전자세금계산서 ERP</small></div>
+    <div class="spacer"></div>
+    <div class="balance-chip" id="balanceChip" title="팝빌 예치금 잔액">
+      <span class="dot off" id="balDot"></span>예치금 <b id="balanceText">미연동 (테스트 모드)</b>
+      <button class="hbtn ghost" style="height:22px;padding:0 6px;font-size:11px" id="btnBalRefresh" title="잔액 새로고침">⟳</button>
+    </div>
+    <button class="hbtn" id="btnCharge">💳 충전하기</button>
+    <button class="hbtn" id="btnCert">🔐 공인인증서 등록 <span class="mini-badge" id="certState">미등록</span></button>
+    <button class="hbtn" id="btnCompany">🏢 우리회사 정보</button>
+    <button class="hbtn" id="btnSettings">⚙️ 팝빌 연동 설정</button>
+    <button class="hbtn" id="btnStaff">👥 직원 관리</button>
+    <div class="who"><b id="whoName">-</b><span id="whoRole">-</span></div>
+    <button class="hbtn ghost" id="btnLogout">로그아웃</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="issue">🧾 세금계산서 발행</button>
+    <button class="tab" data-tab="list">📋 발행 내역 조회</button>
+    <button class="tab" data-tab="client">🏬 거래처 관리</button>
+  </nav>
+
+  <main>
+    <!-- ============ 탭1 발행 ============ -->
+    <section id="tab-issue">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>세금계산서 발행</h2>
+          <span class="hint">거래처를 고르면 공급받는자가 자동으로 채워집니다. 발행자는 로그인한 사용자 이름으로 기록됩니다.</span>
+        </div>
+        <div class="issue-top">
+          <div class="field grow" style="max-width:520px">
+            <label>거래처 검색 선택 (상호 · 사업자번호)</label>
+            <div class="picker" id="clientPicker">
+              <input id="clientSearch" placeholder="거래처명 또는 사업자번호를 입력하세요" autocomplete="off">
+              <div class="picker-list" id="clientList"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>작성일자</label>
+            <input type="date" id="writeDate">
+          </div>
+          <div class="field">
+            <label>영수 / 청구</label>
+            <div class="seg" id="chargeSeg">
+              <button type="button" data-v="영수" class="on">영수</button>
+              <button type="button" data-v="청구">청구</button>
+            </div>
+          </div>
+          <button class="btn sm" id="btnResetIssue" style="margin-left:auto">↺ 초기화</button>
+        </div>
+
+        <div class="cards">
+          <div class="card sup">
+            <div class="card-head">
+              <span class="tag">공급자</span><h3>우리회사</h3>
+              <span class="note">🏢 우리회사 정보에서 자동 채움</span>
+            </div>
+            <div class="grid">
+              <div class="k">등록번호</div><input id="supBizNo" readonly>
+              <div class="k">상호</div><input id="supName" readonly>
+              <div class="k">대표자</div><input id="supCeo" readonly>
+              <div class="k">전화</div><input id="supTel" readonly>
+              <div class="k">주소</div><input id="supAddr" readonly class="full" style="grid-column:2/-1">
+              <div class="k">업태</div><input id="supBizType" readonly>
+              <div class="k">종목</div><input id="supBizItem" readonly>
+              <div class="k">이메일</div><input id="supEmail" readonly class="full" style="grid-column:2/-1">
+            </div>
+          </div>
+          <div class="card buy">
+            <div class="card-head">
+              <span class="tag">공급받는자</span><h3>거래처</h3>
+              <span class="note" id="buyPickNote">거래처를 선택하면 자동 입력</span>
+            </div>
+            <div class="grid">
+              <div class="k">등록번호</div><input id="buyBizNo" placeholder="000-00-00000">
+              <div class="k">상호</div><input id="buyName" placeholder="상호">
+              <div class="k">대표자</div><input id="buyCeo">
+              <div class="k">전화</div><input id="buyTel">
+              <div class="k">주소</div><input id="buyAddr" class="full" style="grid-column:2/-1">
+              <div class="k">업태</div><input id="buyBizType">
+              <div class="k">종목</div><input id="buyBizItem">
+              <div class="k">이메일</div><input id="buyEmail" class="full" style="grid-column:2/-1">
+            </div>
+          </div>
+        </div>
+
+        <div class="items-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width:26%">품목</th>
+                <th style="width:13%">규격</th>
+                <th style="width:9%">수량</th>
+                <th style="width:12%">단가</th>
+                <th style="width:14%">공급가액</th>
+                <th style="width:12%">세액</th>
+                <th style="width:9%">비고</th>
+                <th style="width:34px"></th>
+              </tr>
+            </thead>
+            <tbody id="itemRows"></tbody>
+          </table>
+          <div class="items-foot">
+            <button class="btn sm" id="btnAddItem">＋ 품목 추가</button>
+            <span class="hint" style="font-size:12px;color:var(--muted)">수량·단가를 넣으면 공급가액과 세액(10%)이 자동 계산됩니다.</span>
+            <div class="totals">
+              <div class="t"><span>공급가액</span><b id="sumSupply">0</b></div>
+              <div class="t"><span>세액</span><b id="sumTax">0</b></div>
+              <div class="t total"><span>합계</span><b id="sumTotal">0</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="issue-bar">
+          <div class="field memo">
+            <label>비고</label>
+            <input id="issueMemo" placeholder="예) 2026년 11월 식자재 납품분">
+          </div>
+          <div class="field" style="min-width:190px">
+            <div class="issuer-note" id="issuerNote">발행자: -</div>
+            <button class="btn navy" id="btnIssue" style="width:190px;height:40px">🧾 발행하기</button>
+          </div>
+        </div>
+        <div id="issueResult"></div>
+      </div>
+    </section>
+
+    <!-- ============ 탭2 발행내역 ============ -->
+    <section id="tab-list" class="hidden">
+      <div class="panel">
+        <div class="panel-head"><h2>발행 내역 조회</h2>
+          <span class="hint">국세청 전송 완료 건은 취소할 수 없고, 수정세금계산서로 발행해야 합니다.</span></div>
+        <div class="filters">
+          <div class="field"><label>시작일</label><input type="date" id="listFrom"></div>
+          <div class="field"><label>종료일</label><input type="date" id="listTo"></div>
+          <div class="field" style="min-width:240px"><label>거래처 / 발행자 / 번호</label><input id="listQ" list="clientOptions" placeholder="거래처명·사업자번호·발행자"><datalist id="clientOptions"></datalist></div>
+          <div class="field"><label>상태</label>
+            <select id="listStatus">
+              <option>전체</option><option>발행완료</option><option>국세청전송</option><option>테스트발행</option><option>발행취소</option>
+            </select>
+          </div>
+          <button class="btn primary" id="btnSearchList">🔍 조회</button>
+          <button class="btn" id="btnPrintList">🖨️ 목록 인쇄</button>
+          <div class="summary">
+            <div>건수 <b id="listCount">0</b></div>
+            <div>합계 <b id="listSum">0원</b></div>
+          </div>
+        </div>
+        <div id="listBody"></div>
+      </div>
+    </section>
+
+    <!-- ============ 탭3 거래처 ============ -->
+    <section id="tab-client" class="hidden">
+      <div class="panel">
+        <div class="panel-head"><h2>거래처 관리</h2>
+          <span class="hint" id="clientCount">전체 0건</span></div>
+        <div class="client-toolbar">
+          <div class="field search"><label>상호 · 사업자번호 검색</label>
+            <input id="clientQuery" placeholder="검색어를 입력하면 바로 걸러집니다"></div>
+          <button class="btn primary" id="btnNewClient">＋ 새 거래처 등록</button>
+          <button class="btn" id="btnCsv">📥 엑셀(CSV) 일괄등록</button>
+          <button class="btn" id="btnCsvTemplate">⬇ 양식 내려받기</button>
+          <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
+        </div>
+        <div id="clientBody"></div>
+        <div class="pager" id="clientPager"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   설정
+   ============================================================ */
+var API_URL = 'https://script.google.com/macros/s/AKfycbz4y4gJcSw0oFRGoL8XFrMdUzzV6ju0nT8OiIqcpmsGZbgiEwza5PgSIptr5S-WJfmQzQ/exec';
+var TOKEN_KEY = 'jbg_tax_erp_token';
+var NAME_KEY = 'jbg_tax_erp_name';
+
+var S = {
+  token: localStorage.getItem(TOKEN_KEY) || '',
+  user: null,
+  company: {},
+  clients: [],
+  clientQuery: '',
+  clientPage: 1,
+  clientPageSize: 20,
+  selectedClientId: '',
+  invoices: [],
+  popbill: { linked: false, mode: 'TEST' },
+  chargeDirection: '영수',
+  issuing: false
+};
+
+/* ============================================================
+   유틸
+   ============================================================ */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function fmt(n){ n = Number(n||0); return n.toLocaleString('ko-KR'); }
+function won(n){ return fmt(n) + '원'; }
+function todayStr(){
+  var d = new Date(); var m = d.getMonth()+1, day = d.getDate();
+  return d.getFullYear() + '-' + (m<10?'0':'') + m + '-' + (day<10?'0':'') + day;
+}
+function monthStart(){
+  var d = new Date(); var m = d.getMonth()+1;
+  return d.getFullYear() + '-' + (m<10?'0':'') + m + '-01';
+}
+function num(v){ var s = String(v==null?'':v).replace(/[^0-9.\-]/g,''); var n = Number(s); return isFinite(n)?n:0; }
+function toast(msg, kind){
+  var t = $('toast'); t.textContent = msg; t.className = 'show ' + (kind||'');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.className=''; }, 3200);
+}
+
+/* ============================================================
+   API
+   ============================================================ */
+function api(action, data, timeoutMs){
+  var payload = Object.assign({action: action, token: S.token}, data||{});
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs || 60000);
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: {'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(payload),
+    redirect: 'follow',
+    signal: ctrl.signal
+  }).then(function(r){
+    return r.text();
+  }).then(function(txt){
+    clearTimeout(timer);
+    var j;
+    try { j = JSON.parse(txt); } catch(e){ throw new Error('서버 응답을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+    if (j && j.ok === false && j.code === 'auth') { forceLogout(j.message); }
+    return j;
+  }).catch(function(err){
+    clearTimeout(timer);
+    if (err && err.name === 'AbortError') throw new Error('서버 응답이 없습니다. 잠시 후 다시 시도해 주세요.');
+    throw err;
+  });
+}
+
+function forceLogout(msg){
+  S.token=''; S.user=null; localStorage.removeItem(TOKEN_KEY);
+  $('app').classList.add('hidden'); $('loginScreen').classList.remove('hidden');
+  $('loginMsg').textContent = msg || '다시 로그인해 주세요.';
+}
+
+/* ============================================================
+   로그인
+   ============================================================ */
+$('loginName').value = localStorage.getItem(NAME_KEY) || '';
+
+$('loginForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var name = $('loginName').value.trim();
+  var pw = $('loginPw').value;
+  if (!name || !pw) { $('loginMsg').textContent = '이름과 비밀번호를 입력해 주세요.'; return; }
+  $('loginBtn').disabled = true;
+  $('loginBtn').innerHTML = '<span class="loading"></span>';
+  api('login', {name:name, password:pw}, 60000).then(function(res){
+    $('loginBtn').disabled = false; $('loginBtn').textContent = '로그인';
+    if (!res.ok) { $('loginMsg').textContent = res.message || '로그인하지 못했습니다.'; $('loginPw').value=''; $('loginPw').focus(); return; }
+    S.token = res.token; S.user = res.user; S.company = res.company || {};
+    localStorage.setItem(TOKEN_KEY, S.token);
+    localStorage.setItem(NAME_KEY, res.user.name);
+    $('loginMsg').textContent = ''; $('loginPw').value='';
+    enterApp();
+  }).catch(function(err){
+    $('loginBtn').disabled = false; $('loginBtn').textContent = '로그인';
+    $('loginMsg').textContent = err.message;
+  });
+});
+
+function enterApp(){
+  $('loginScreen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('whoName').textContent = S.user.name;
+  $('whoRole').textContent = S.user.role;
+  $('issuerNote').textContent = '발행자: ' + S.user.name + ' (로그인 사용자로 자동 기록)';
+  var isSuper = S.user.role === '최고관리자';
+  var isAcct = S.user.role === '경리';
+  $('btnStaff').classList.toggle('hidden', !isSuper);
+  $('btnSettings').classList.toggle('hidden', !isSuper);
+  $('btnCompany').classList.toggle('hidden', !(isSuper||isAcct));
+  $('writeDate').value = todayStr();
+  $('listFrom').value = monthStart();
+  $('listTo').value = todayStr();
+  fillSupplier();
+  resetItems();
+  loadClients();
+  loadBalance();
+  loadCertStatus();
+  switchTab('issue');
+  var saved = sessionStorage.getItem('jbg_issue_client');
+  if (saved) { sessionStorage.removeItem('jbg_issue_client'); }
+}
+
+if (S.token) {
+  api('me', {}, 45000).then(function(res){
+    if (res.ok) { S.user = res.user; S.company = res.company || {}; enterApp(); }
+    else { forceLogout(''); }
+  }).catch(function(){ /* 통신 오류로 토큰을 지우지 않는다 */ });
+}
+
+/* ============================================================
+   헤더: 예치금 / 인증서
+   ============================================================ */
+function loadBalance(){
+  api('popbill.balance').then(function(res){
+    if (!res || !res.ok) return;
+    S.popbill.linked = !!res.linked;
+    var txt = '미연동 (테스트 모드)';
+    if (res.linked) {
+      if (res.amount === null || res.amount === undefined) txt = '조회 실패';
+      else txt = won(res.amount);
+    }
+    $('balanceText').textContent = txt;
+    $('balDot').className = 'dot' + (res.linked ? '' : ' off');
+    $('balanceChip').title = res.linked ? ('팝빌 연동 · ' + (res.mode==='PROD'?'운영':'테스트') + ' 모드 · ' + (res.at||'')) : '팝빌 미연동 (테스트 모드)';
+  }).catch(function(){});
+}
+
+function loadCertStatus(){
+  api('popbill.certStatus').then(function(res){
+    if (!res || !res.ok) return;
+    var st = res.status || '미등록';
+    $('certState').textContent = st;
+    $('certState').className = 'mini-badge' + (st.indexOf('등록') > -1 && st.indexOf('미등록') < 0 ? ' on' : '');
+    $('certState').title = res.expire ? ('만료 ' + res.expire) : '';
+  }).catch(function(){});
+}
+
+$('btnBalRefresh').addEventListener('click', function(){ loadBalance(); toast('예치금 잔액을 확인했습니다.'); });
+
+$('btnCharge').addEventListener('click', function(){
+  api('popbill.chargeUrl').then(function(res){
+    if (res.ok && res.url) { window.open(res.url, '_blank'); }
+    else { toast(res.message || '충전 페이지를 열 수 없습니다.', 'err'); openSettingsModal(true); }
+  }).catch(function(e){ toast(e.message, 'err'); });
+});
+
+$('btnCert').addEventListener('click', function(){
+  api('popbill.certUrl').then(function(res){
+    if (res.ok && res.url) {
+      window.open(res.url, '_blank', 'width=1000,height=800');
+      setTimeout(function(){
+        if (confirm('인증서 등록을 마쳤습니까?\n확인을 누르면 상태를 [등록완료]로 저장합니다.')) {
+          api('popbill.certStatus', {status:'등록완료', expire:''}).then(function(r){
+            if (r.ok) { loadCertStatus(); toast('공인인증서 등록 상태를 저장했습니다.', 'ok'); }
+          });
+        }
+      }, 800);
+    } else {
+      toast(res.message || '팝빌 연동 후 사용할 수 있습니다.', 'err');
+      openSettingsModal(true);
+    }
+  }).catch(function(e){ toast(e.message,'err'); });
+});
+
+$('btnLogout').addEventListener('click', function(){
+  if (!confirm('로그아웃하시겠습니까?')) return;
+  api('logout').catch(function(){}).then(function(){
+    S.token=''; S.user=null; localStorage.removeItem(TOKEN_KEY);
+    location.reload();
+  });
+});
+
+/* ============================================================
+   탭
+   ============================================================ */
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){ switchTab(btn.dataset.tab); });
+});
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===name); });
+  ['issue','list','client'].forEach(function(t){ $('tab-'+t).classList.toggle('hidden', t!==name); });
+  if (name==='list') loadInvoices();
+  if (name==='client') renderClients();
+}
+
+/* ============================================================
+   발행 탭
+   ============================================================ */
+function fillSupplier(){
+  var c = S.company || {};
+  $('supBizNo').value = c.bizNo || '';
+  $('supName').value = c.name || '';
+  $('supCeo').value = c.ceo || '';
+  $('supTel').value = c.tel || '';
+  $('supAddr').value = c.addr || '';
+  $('supBizType').value = c.bizType || '';
+  $('supBizItem').value = c.bizItem || '';
+  $('supEmail').value = c.email || '';
+  if (!c.bizNo) {
+    $('supBizNo').style.borderColor = '#e0a49c';
+    $('supBizNo').placeholder = '🏢 우리회사 정보를 먼저 저장하세요';
+  }
+}
+
+function buyerFields(){
+  return ['buyBizNo','buyName','buyCeo','buyTel','buyAddr','buyBizType','buyBizItem','buyEmail'];
+}
+function clearBuyer(){
+  buyerFields().forEach(function(id){ $(id).value=''; });
+  S.selectedClientId=''; $('buyPickNote').textContent='거래처를 선택하면 자동 입력';
+}
+$('btnResetIssue').addEventListener('click', function(){
+  if (!confirm('입력한 발행 내용을 지우고 새로 시작할까요?')) return;
+  clearBuyer(); $('issueMemo').value=''; $('clientSearch').value='';
+  $('writeDate').value = todayStr(); setCharge('영수'); resetItems(); $('issueResult').innerHTML='';
+});
+
+function setCharge(v){
+  S.chargeDirection = v;
+  document.querySelectorAll('#chargeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
+}
+document.querySelectorAll('#chargeSeg button').forEach(function(b){
+  b.addEventListener('click', function(){ setCharge(b.dataset.v); });
+});
+
+/* 거래처 검색 드롭다운 */
+var pickerInput = $('clientSearch'), pickerList = $('clientList');
+pickerInput.addEventListener('focus', function(){ renderPicker(pickerInput.value); });
+pickerInput.addEventListener('input', function(){ renderPicker(pickerInput.value); });
+document.addEventListener('click', function(ev){
+  if (!ev.target.closest('#clientPicker')) pickerList.classList.remove('open');
+});
+function renderPicker(q){
+  q = String(q||'').toLowerCase().trim();
+  var list = S.clients.filter(function(c){
+    if (!q) return true;
+    return (c.name+' '+c.bizNo+' '+c.ceo).toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 60);
+  if (!list.length) {
+    pickerList.innerHTML = '<div class="picker-empty">검색 결과가 없습니다. [🏬 거래처 관리]에서 등록할 수 있습니다.</div>';
+  } else {
+    pickerList.innerHTML = list.map(function(c){
+      return '<div class="picker-item" data-id="'+esc(c.id)+'">'+
+        '<span class="nm">'+esc(c.name)+'</span><span class="bz">'+esc(c.bizNo)+'</span>'+
+        '<span class="grp">'+esc(c.group||'')+'</span></div>';
+    }).join('');
+  }
+  pickerList.classList.add('open');
+  pickerList.querySelectorAll('.picker-item').forEach(function(el){
+    el.addEventListener('mousedown', function(ev){ ev.preventDefault(); pickClient(el.dataset.id); });
+  });
+}
+function pickClient(id){
+  var c = S.clients.filter(function(x){ return x.id===id; })[0];
+  if (!c) return;
+  S.selectedClientId = c.id;
+  $('buyBizNo').value = c.bizNo || '';
+  $('buyName').value = c.name || '';
+  $('buyCeo').value = c.ceo || '';
+  $('buyTel').value = c.tel || c.mobile || '';
+  $('buyAddr').value = c.addr || '';
+  $('buyBizType').value = c.bizType || '';
+  $('buyBizItem').value = c.bizItem || '';
+  $('buyEmail').value = c.email || '';
+  $('buyPickNote').textContent = '선택됨: ' + c.name;
+  pickerInput.value = c.name;
+  pickerList.classList.remove('open');
+}
+
+/* 품목 */
+function itemRowHtml(){
+  return '<tr>'+
+    '<td><input class="it-name" placeholder="품목명"></td>'+
+    '<td><input class="it-spec" placeholder="규격"></td>'+
+    '<td><input class="it-qty" inputmode="decimal" placeholder="0" style="text-align:right"></td>'+
+    '<td class="amt"><input class="it-price" inputmode="numeric" placeholder="0" style="text-align:right"></td>'+
+    '<td class="amt"><input class="it-amount" inputmode="numeric" placeholder="0" style="text-align:right"></td>'+
+    '<td class="amt"><input class="it-tax" inputmode="numeric" placeholder="0" style="text-align:right"></td>'+
+    '<td><input class="it-note" placeholder=""></td>'+
+    '<td class="del"><button type="button" title="행 삭제">✕</button></td>'+
+  '</tr>';
+}
+function addItemRow(){
+  var tbody = $('itemRows');
+  var tr = document.createElement('tr');
+  tr.innerHTML = itemRowHtml();
+  tbody.appendChild(tr);
+  bindItemRow(tr);
+}
+function bindItemRow(tr){
+  var qty = tr.querySelector('.it-qty'), price = tr.querySelector('.it-price'),
+      amount = tr.querySelector('.it-amount'), tax = tr.querySelector('.it-tax');
+  function recalc(row, changed){
+    var q = num(qty.value), p = num(price.value);
+    if (changed === 'qty' || changed === 'price') {
+      if (q && p) amount.value = String(Math.round(q*p));
+    } else if (changed === 'amount') {
+      if (amount.value !== '' && (qty.value === '' || price.value === '')) { /* 직접 입력 */ }
+    }
+    var a = num(amount.value);
+    if (changed !== 'tax') tax.value = a ? String(Math.round(a*0.1)) : '';
+    updateTotals();
+  }
+  qty.addEventListener('input', function(){ recalc(tr,'qty'); });
+  price.addEventListener('input', function(){ recalc(tr,'price'); });
+  amount.addEventListener('input', function(){ recalc(tr,'amount'); });
+  tax.addEventListener('input', function(){ recalc(tr,'tax'); });
+  tr.querySelector('.del button').addEventListener('click', function(){
+    var rows = $('itemRows').querySelectorAll('tr');
+    if (rows.length <= 1) { tr.querySelectorAll('input').forEach(function(i){ i.value=''; }); updateTotals(); return; }
+    tr.remove(); updateTotals();
+  });
+}
+function resetItems(){
+  $('itemRows').innerHTML = '';
+  for (var i=0;i<4;i++) addItemRow();
+  updateTotals();
+}
+$('btnAddItem').addEventListener('click', addItemRow);
+
+function updateTotals(){
+  var supply = 0, tax = 0;
+  $('itemRows').querySelectorAll('tr').forEach(function(tr){
+    supply += num(tr.querySelector('.it-amount').value);
+    tax += num(tr.querySelector('.it-tax').value);
+  });
+  $('sumSupply').textContent = fmt(supply);
+  $('sumTax').textContent = fmt(tax);
+  $('sumTotal').textContent = fmt(supply+tax);
+  return {supply:supply, tax:tax};
+}
+
+function readItems(){
+  var out = [];
+  $('itemRows').querySelectorAll('tr').forEach(function(tr){
+    var name = tr.querySelector('.it-name').value.trim();
+    var amount = num(tr.querySelector('.it-amount').value);
+    if (!name && !amount) return;
+    out.push({
+      name: name, spec: tr.querySelector('.it-spec').value.trim(),
+      qty: tr.querySelector('.it-qty').value.trim(),
+      price: tr.querySelector('.it-price').value.trim(),
+      amount: amount,
+      tax: tr.querySelector('.it-tax').value.trim() === '' ? Math.round(amount*0.1) : num(tr.querySelector('.it-tax').value),
+      note: tr.querySelector('.it-note').value.trim()
+    });
+  });
+  return out;
+}
+
+$('btnIssue').addEventListener('click', function(){
+  if (S.issuing) return;
+  var items = readItems();
+  if (!items.length) { toast('품목을 1개 이상 입력해 주세요.', 'err'); return; }
+  if (!$('buyName').value.trim()) { toast('공급받는자 상호를 입력하거나 거래처를 선택해 주세요.', 'err'); $('buyName').focus(); return; }
+  if (!$('buyBizNo').value.trim()) { toast('공급받는자 사업자번호를 입력해 주세요.', 'err'); $('buyBizNo').focus(); return; }
+  if (!S.company.bizNo) { toast('우리회사 정보(사업자번호·상호)를 먼저 저장해 주세요.', 'err'); openCompanyModal(); return; }
+
+  var supplier = {
+    name: S.company.name||'', bizNo: S.company.bizNo||'', ceo: S.company.ceo||'', addr: S.company.addr||'',
+    bizType: S.company.bizType||'', bizItem: S.company.bizItem||'', email: S.company.email||'', tel: S.company.tel||'',
+    manager: S.company.manager||''
+  };
+  var buyer = {
+    name: $('buyName').value.trim(), bizNo: $('buyBizNo').value.trim(), ceo: $('buyCeo').value.trim(),
+    addr: $('buyAddr').value.trim(), bizType: $('buyBizType').value.trim(), bizItem: $('buyBizItem').value.trim(),
+    email: $('buyEmail').value.trim(), tel: $('buyTel').value.trim()
+  };
+  var payload = {
+    writeDate: $('writeDate').value || todayStr(),
+    chargeDirection: S.chargeDirection,
+    memo: $('issueMemo').value.trim(),
+    supplier: supplier, buyer: buyer, items: items, clientId: S.selectedClientId
+  };
+  if (!confirm('이 내용으로 발행할까요?\n\n공급받는자: ' + buyer.name + '\n합계: ' + won(updateTotals().supply + updateTotals().tax))) return;
+
+  S.issuing = true;
+  var btn = $('btnIssue'); btn.disabled = true; btn.innerHTML = '<span class="loading"></span> 발행 중';
+  api('invoice.issue', {invoice: payload}, 120000).then(function(res){
+    S.issuing = false; btn.disabled = false; btn.textContent = '🧾 발행하기';
+    if (!res.ok) {
+      toast(res.message || '발행하지 못했습니다.', 'err');
+      $('issueResult').innerHTML = '<div class="issue-result warn"><div class="r-title">발행 실패</div><div class="kv">'+esc(res.message||'')+'</div></div>';
+      return;
+    }
+    toast(res.message || '발행했습니다.', 'ok');
+    $('issueResult').innerHTML =
+      '<div class="issue-result">'+
+        '<div class="r-title">✔ ' + esc(res.status) + '</div>'+
+        '<div class="kv">계산서번호 <b>' + esc(res.calcNo) + '</b></div>'+
+        '<div class="kv">합계 <b>' + won(res.total) + '</b></div>'+
+        '<div class="kv">발행자 <b>' + esc(res.issuer) + '</b> · ' + esc(res.issuedAt) + '</div>'+
+        '<div class="kv">관리번호 ' + esc(res.mgtKey) + '</div>'+
+        '<button class="btn sm primary" id="btnPrintJustNow">🖨️ 방금 발행분 인쇄</button>'+
+        '<button class="btn sm" id="btnGoList">📋 발행내역에서 보기</button>'+
+      '</div>';
+    $('btnPrintJustNow').addEventListener('click', function(){ printInvoice(res.invoice); });
+    $('btnGoList').addEventListener('click', function(){ switchTab('list'); loadInvoices(); });
+    resetItems(); $('issueMemo').value='';
+  }).catch(function(err){
+    S.issuing = false; btn.disabled = false; btn.textContent = '🧾 발행하기';
+    toast(err.message, 'err');
+  });
+});
+
+/* 우리회사 정보 모달 */
+$('btnCompany').addEventListener('click', openCompanyModal);
+function openCompanyModal(){
+  var c = S.company || {};
+  var f = [
+    ['bizNo','사업자등록번호'],['name','상호'],['ceo','대표자명'],['tel','전화번호'],
+    ['bizType','업태'],['bizItem','종목'],['email','이메일'],['fax','팩스번호']
+  ];
+  var html = '<div class="form-grid">';
+  f.forEach(function(x){
+    html += '<div class="field"><label>'+x[1]+'</label><input data-cf="'+x[0]+'" value="'+esc(c[x[0]]||'')+'"></div>';
+  });
+  html += '<div class="field full"><label>사업장 주소</label><input data-cf="addr" value="'+esc(c.addr||'')+'"></div>';
+  html += '<div class="field full"><label>담당자</label><input data-cf="manager" value="'+esc(c.manager||'')+'"></div>';
+  html += '</div>';
+  html = '<p class="note">여기 저장한 정보가 세금계산서의 <b>공급자</b> 칸에 자동으로 채워집니다. 팝빌로 실제 발행할 때도 이 정보가 쓰입니다.</p>' + html;
+  openModal('🏢 우리회사 정보', html, [
+    {label:'저장', cls:'primary', action:'save-company'}
+  ], 'narrow');
+}
+
+/* 팝빌 설정 모달 */
+$('btnSettings').addEventListener('click', function(){ openSettingsModal(false); });
+function openSettingsModal(showGuide){
+  api('settings.get').then(function(res){
+    if (!res.ok) { toast(res.message||'설정을 불러오지 못했습니다.','err'); return; }
+    var s = res.settings;
+    var html = '';
+    if (showGuide && !s.linked) {
+      html += '<p class="note">아직 <b>팝빌 연동 전</b>입니다. 지금은 <b>테스트발행</b>으로 시트에만 기록되고 국세청으로 전송되지 않습니다.<br>실제 발행을 하려면 팝빌에서 LinkID·SecretKey를 발급받아 아래에 저장하세요.</p>';
+    }
+    html += '<div class="form-grid">'+
+      '<div class="field"><label>LinkID (팝빌 아이디)</label><input id="setLinkID" value="'+esc(s.linkID)+'" placeholder="예) 1234567890"></div>'+
+      '<div class="field"><label>모드</label><select id="setMode">'+
+        '<option value="TEST"'+(s.mode==='TEST'?' selected':'')+'>테스트 (test.popbill.com)</option>'+
+        '<option value="PROD"'+(s.mode==='PROD'?' selected':'')+'>운영 (popbill.taxinvoice.co.kr)</option>'+
+      '</select></div>'+
+      '<div class="field full"><label>SecretKey '+(s.hasSecret?'<span style="color:#0f7a4d">(저장됨: '+esc(s.secretMasked)+')</span>':'')+'</label>'+
+        '<input id="setSecret" placeholder="'+(s.hasSecret?'변경할 때만 입력 (비우면 기존 키 유지)':'SecretKey 를 입력하세요')+'"></div>'+
+      '<div class="field"><label>팝빌 회원 사업자번호</label><input id="setCorpNum" value="'+esc(s.corpNum)+'" placeholder="000-00-00000"></div>'+
+      '<div class="field"><label>연동 상태</label><input value="'+(s.linked?'연동됨':'미연동 (테스트 모드)')+'" readonly></div>'+
+    '</div>';
+    html += '<p class="note" style="margin-top:14px">· 저장된 SecretKey는 다시 화면에 표시되지 않습니다(끝 4자리만).<br>· 팝빌 연동 후 발행하면 <b>RegistIssue</b>로 실제 발행·전송됩니다.<br>· 인증서 등록은 상단 [🔐 공인인증서 등록]에서 진행합니다.</p>';
+    openModal('⚙️ 팝빌 연동 설정', html, [{label:'저장', cls:'primary', action:'save-settings'}], 'narrow');
+  }).catch(function(e){ toast(e.message,'err'); });
+}
+
+/* 직원 관리 모달 */
+$('btnStaff').addEventListener('click', openStaffModal);
+function openStaffModal(){
+  api('staff.list').then(function(res){
+    if (!res.ok) { toast(res.message||'직원 목록을 불러오지 못했습니다.','err'); return; }
+    var rows = res.staff.map(function(s){
+      return '<tr data-id="'+esc(s.id)+'">'+
+        '<td><b>'+esc(s.name)+'</b></td>'+
+        '<td>'+esc(s.role)+'</td>'+
+        '<td>'+(s.status==='중지'?'<span class="status 발행취소">중지</span>':'<span class="status 국세청전송">사용</span>')+'</td>'+
+        '<td>'+esc(s.lastLogin||'-')+'</td>'+
+        '<td class="actions">'+
+          '<button class="btn sm" data-act="edit">수정</button> '+
+          '<button class="btn sm danger" data-act="del">삭제</button>'+
+        '</td></tr>';
+    }).join('');
+    var html = '<div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px">'+
+      '<div class="field grow"><label>이름</label><input id="newStaffName" placeholder="직원 이름"></div>'+
+      '<div class="field"><label>비밀번호</label><input id="newStaffPw" placeholder="4자 이상"></div>'+
+      '<div class="field"><label>권한</label><select id="newStaffRole">'+
+        '<option>직원</option><option>경리</option><option>최고관리자</option></select></div>'+
+      '<button class="btn primary" id="btnAddStaff">＋ 추가</button></div>'+
+      '<table class="list"><thead><tr><th>이름</th><th>권한</th><th>상태</th><th>최근 로그인</th><th></th></tr></thead>'+
+      '<tbody id="staffBody">'+rows+'</tbody></table>'+
+      '<p class="note" style="margin-top:14px">권한 · <b>최고관리자</b>: 모든 기능 + 직원·팝빌 설정 / <b>경리</b>: 발행·취소·거래처 관리·우리회사 정보 / <b>직원</b>: 발행과 조회</p>';
+    openModal('👥 직원 관리', html, [
+      {label:'전체 로그아웃', cls:'', action:'kill-sessions'},
+      {label:'닫기', cls:'', action:'close'}
+    ], 'wide');
+
+    $('btnAddStaff').addEventListener('click', function(){
+      var name = $('newStaffName').value.trim();
+      var pw = $('newStaffPw').value;
+      var role = $('newStaffRole').value;
+      if (!name) { toast('이름을 입력해 주세요.','err'); return; }
+      if (pw.length < 4) { toast('비밀번호는 4자 이상으로 정해 주세요.','err'); return; }
+      api('staff.save', {staff:{name:name, password:pw, role:role, status:'사용'}}).then(function(r){
+        toast(r.message||'', r.ok?'ok':'err');
+        if (r.ok) openStaffModal();
+      }).catch(function(e){ toast(e.message,'err'); });
+    });
+    document.querySelectorAll('#staffBody tr').forEach(function(tr){
+      tr.querySelector('[data-act="edit"]').addEventListener('click', function(){
+        var id = tr.dataset.id;
+        var s = res.staff.filter(function(x){ return x.id===id; })[0];
+        var body = '<div class="form-grid">'+
+          '<div class="field"><label>이름</label><input id="edStaffName" value="'+esc(s.name)+'"></div>'+
+          '<div class="field"><label>권한</label><select id="edStaffRole">'+
+            ['최고관리자','경리','직원'].map(function(r){return '<option'+(r===s.role?' selected':'')+'>'+r+'</option>';}).join('')+
+          '</select></div>'+
+          '<div class="field"><label>상태</label><select id="edStaffStatus">'+
+            '<option'+(s.status!=='중지'?' selected':'')+'>사용</option><option'+(s.status==='중지'?' selected':'')+'>중지</option></select></div>'+
+          '<div class="field"><label>새 비밀번호 (변경할 때만)</label><input id="edStaffPw" placeholder="비우면 그대로"></div>'+
+        '</div>';
+        openModal('직원 수정 · ' + s.name, body, [
+          {label:'저장', cls:'primary', action:'edit-staff', data:{id:id}}
+        ], 'narrow');
+      });
+      tr.querySelector('[data-act="del"]').addEventListener('click', function(){
+        if (!confirm('이 계정을 삭제할까요? 되돌릴 수 없습니다.')) return;
+        api('staff.delete', {id:tr.dataset.id}).then(function(r){
+          toast(r.message||'', r.ok?'ok':'err');
+          if (r.ok) openStaffModal();
+        }).catch(function(e){ toast(e.message,'err'); });
+      });
+    });
+  }).catch(function(e){ toast(e.message,'err'); });
+}
+
+/* ============================================================
+   발행내역
+   ============================================================ */
+$('btnSearchList').addEventListener('click', loadInvoices);
+$('listStatus').addEventListener('change', loadInvoices);
+$('listQ').addEventListener('keydown', function(e){ if (e.key==='Enter') loadInvoices(); });
+
+function loadInvoices(){
+  var from = $('listFrom').value, to = $('listTo').value;
+  api('invoice.list', {from:from, to:to, q:$('listQ').value.trim(), status:$('listStatus').value}).then(function(res){
+    if (!res.ok) { $('listBody').innerHTML = '<div class="empty">'+esc(res.message||'조회하지 못했습니다.')+'</div>'; return; }
+    S.invoices = res.invoices;
+    $('listCount').textContent = res.count + '건';
+    $('listSum').textContent = won(res.sum);
+    renderInvoices();
+  }).catch(function(e){ $('listBody').innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; });
+}
+
+function renderInvoices(){
+  var list = S.invoices;
+  if (!list.length) { $('listBody').innerHTML = '<div class="empty">조건에 맞는 발행 내역이 없습니다.</div>'; return; }
+  var rows = list.map(function(v){
+    var cancelable = (v.status === '테스트발행' || v.status === '발행완료');
+    return '<tr data-id="'+esc(v.id)+'">'+
+      '<td>'+esc(v.writeDate)+'</td>'+
+      '<td>'+esc(v.calcNo)+'</td>'+
+      '<td><b>'+esc(v.buyer.name)+'</b><div style="font-size:11.5px;color:var(--muted)">'+esc(v.buyer.bizNo)+'</div></td>'+
+      '<td>'+esc(v.summary)+'</td>'+
+      '<td class="num">'+fmt(v.supply)+'</td>'+
+      '<td class="num">'+fmt(v.tax)+'</td>'+
+      '<td class="num"><b>'+fmt(v.total)+'</b></td>'+
+      '<td><span class="status '+esc(v.status)+'">'+esc(v.status)+'</span></td>'+
+      '<td>'+esc(v.issuer)+'</td>'+
+      '<td style="font-size:12px;color:var(--muted)">'+esc(v.issuedAt)+'</td>'+
+      '<td class="actions">'+
+        '<button class="btn sm" data-act="print">🖨️ 계산서 인쇄</button> '+
+        '<button class="btn sm danger" data-act="cancel" '+(cancelable?'':'disabled')+'>🚫 발행취소</button>'+
+      '</td></tr>';
+  }).join('');
+  $('listBody').innerHTML = '<table class="list"><thead><tr>'+
+    '<th>작성일자</th><th>계산서번호</th><th>공급받는자</th><th>품목</th><th style="text-align:right">공급가액</th>'+
+    '<th style="text-align:right">세액</th><th style="text-align:right">합계</th><th>상태</th><th>발행자</th><th>발행일시</th><th></th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table>';
+
+  document.querySelectorAll('#listBody tbody tr').forEach(function(tr){
+    var v = list.filter(function(x){ return x.id===tr.dataset.id; })[0];
+    tr.querySelector('[data-act="print"]').addEventListener('click', function(){ printInvoice(v); });
+    tr.querySelector('[data-act="cancel"]').addEventListener('click', function(){
+      if (!v) return;
+      if (v.status === '국세청전송') { alert('국세청 전송이 끝난 계산서는 취소할 수 없습니다.\n수정세금계산서(수정사유: 기재사항 착오정정 등)로 발행해야 합니다.'); return; }
+      var reason = prompt('발행 취소 사유를 입력하세요.', '기재사항 착오정정');
+      if (reason === null) return;
+      api('invoice.cancel', {id:v.id, reason:reason}).then(function(res){
+        toast(res.message||'', res.ok?'ok':'err');
+        if (res.ok) loadInvoices();
+      }).catch(function(e){ toast(e.message,'err'); });
+    });
+  });
+}
+
+$('btnPrintList').addEventListener('click', function(){
+  if (!S.invoices.length) { toast('인쇄할 내역이 없습니다. 먼저 조회해 주세요.','err'); return; }
+  var rows = S.invoices.map(function(v,i){
+    return '<tr><td>'+(i+1)+'</td><td>'+esc(v.writeDate)+'</td><td>'+esc(v.buyer.name)+'</td><td>'+esc(v.buyer.bizNo)+'</td>'+
+      '<td>'+esc(v.summary)+'</td><td class="n">'+fmt(v.supply)+'</td><td class="n">'+fmt(v.tax)+'</td>'+
+      '<td class="n">'+fmt(v.total)+'</td><td>'+esc(v.status)+'</td><td>'+esc(v.issuer)+'</td></tr>';
+  }).join('');
+  var sum = S.invoices.reduce(function(a,v){ return a + (v.status==='발행취소'?0:v.total); }, 0);
+  openPrintWindow('발행 내역 목록',
+    '<h1>세금계산서 발행 내역</h1>'+
+    '<div class="meta">기간: '+esc($('listFrom').value)+' ~ '+esc($('listTo').value)+' · 건수: '+S.invoices.length+'건 · 합계: '+won(sum)+'</div>'+
+    '<table class="pr"><thead><tr><th>No</th><th>작성일자</th><th>공급받는자</th><th>사업자번호</th><th>품목</th>'+
+    '<th class="n">공급가액</th><th class="n">세액</th><th class="n">합계</th><th>상태</th><th>발행자</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table>'+
+    '<div class="foot">출력일시: '+esc(new Date().toLocaleString('ko-KR'))+' · (주)제이비지종합건설</div>');
+});
+
+/* ============================================================
+   인쇄 (세금계산서 표준 양식)
+   ============================================================ */
+function openPrintWindow(title, bodyHtml){
+  var w = window.open('', '_blank', 'width=980,height=1200');
+  if (!w) { toast('팝업이 차단되었습니다. 주소창의 팝업 차단을 해제해 주세요.', 'err'); return; }
+  w.document.open();
+  w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+
+    '@page{size:A4;margin:12mm}'+
+    'body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; font-size:11px; color:#111; margin:0}'+
+    'h1{font-size:20px; text-align:center; letter-spacing:8px; margin:0 0 4px}'+
+    '.meta{text-align:center; font-size:11px; color:#444; margin-bottom:10px}'+
+    'table.pr{width:100%; border-collapse:collapse}'+
+    'table.pr th,table.pr td{border:1px solid #333; padding:5px 4px; font-size:10.5px}'+
+    'table.pr th{background:#eef2f8}'+
+    'table.pr td.n,table.pr th.n{text-align:right}'+
+    '.foot{margin-top:12px; font-size:10px; color:#555; text-align:right}'+
+    /* 세금계산서 양식 */
+    '.ti{width:100%; border-collapse:collapse; table-layout:fixed}'+
+    '.ti td,.ti th{border:1px solid #222; padding:4px 5px; font-size:10.5px; vertical-align:middle}'+
+    '.ti th{font-weight:700; background:#f4f6fa; text-align:center}'+
+    '.ti .lb{background:#f4f6fa; text-align:center; font-weight:700; width:52px}'+
+    '.ti .box-red{border:1.6px solid #c0392b}'+
+    '.ti .box-blue{border:1.6px solid #1d4ed8}'+
+    '.ti .hd{font-weight:800; text-align:center; font-size:11px}'+
+    '.ti .hd.red{color:#c0392b}'+'.ti .hd.blue{color:#1d4ed8}'+
+    '.ti .top-row td{border:0; padding:0 0 6px 0}'+
+    '.ti .title{font-size:19px; letter-spacing:9px; font-weight:800; text-align:center; padding:8px 0}'+
+    '.ti .sum{font-weight:800; background:#f4f6fa}'+
+    '.sign{margin-top:16px; text-align:center; font-size:11px; color:#333}'+
+    '.mark{display:inline-block; width:13px; height:13px; border:1px solid #222; vertical-align:-2px; text-align:center; font-size:11px; line-height:12px; margin-right:4px}'+
+    '.muted{color:#666}'+
+    '</style></head><body>' + bodyHtml + '</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(function(){ try { w.print(); } catch(e){} }, 400);
+}
+
+function printInvoice(v){
+  if (!v) { toast('계산서 정보를 찾지 못했습니다.','err'); return; }
+  var items = (v.items||[]).slice();
+  while (items.length < 4) items.push({name:'', spec:'', qty:'', price:'', amount:'', tax:'', note:''});
+  var itemRows = items.map(function(it){
+    return '<tr><td>'+esc(it.name)+'</td><td>'+esc(it.spec)+'</td><td style="text-align:right">'+esc(it.qty)+'</td>'+
+      '<td style="text-align:right">'+(it.price!==''?fmt(it.price):'')+'</td>'+
+      '<td style="text-align:right">'+(it.amount!==''?fmt(it.amount):'')+'</td>'+
+      '<td style="text-align:right">'+(it.tax!==''?fmt(it.tax):'')+'</td><td>'+esc(it.note)+'</td></tr>';
+  }).join('');
+  var d = String(v.writeDate||'').split('-');
+  var md = d.length===3 ? (d[1]+'/'+d[2]) : '';
+  var recipient = v.chargeDirection === '청구' ? '청구' : '영수';
+  var body =
+    '<table class="ti"><tr class="top-row"><td colspan="2" style="padding-bottom:4px;font-size:10px;color:#555">'+
+      '권번호 <span class="muted">-</span> &nbsp; 호수 <span class="muted">-</span></td>'+
+      '<td colspan="2" style="text-align:right;font-size:10px;color:#555">발행일 '+esc(v.issuedAt||'')+'</td></tr>'+
+    '<tr><td colspan="4" style="border:0;padding:0 0 6px 0">'+
+      '<div class="title">세 금 계 산 서</div></td></tr>'+
+    '<tr><td colspan="4" style="border:0;padding:0 0 8px 0;text-align:center;font-size:11px">'+
+      '<span class="mark">'+(recipient==='영수'?'✔':'')+'</span>영수 &nbsp; <span class="mark">'+(recipient==='청구'?'✔':'')+'</span>청구'+
+      ' &nbsp;&nbsp;&nbsp; 작성일자: <b>'+esc(v.writeDate)+'</b> &nbsp; 공급가액 <b>'+won(v.supply)+'</b> &nbsp; 세액 <b>'+won(v.tax)+'</b></td></tr>'+
+    // 공급자 / 공급받는자
+    '<tr>'+
+      '<td class="lb" rowspan="5">공<br>급<br>자</td>'+
+      '<td class="box-red" style="width:90px;background:#fff">등록번호</td>'+
+      '<td class="box-red" colspan="2">'+esc(v.supplier.bizNo)+'</td></tr>'+
+    '<tr><td class="box-red" style="background:#fff">상호(법인명)</td><td class="box-red">'+esc(v.supplier.name)+'</td>'+
+      '<td class="box-red" style="width:120px">대표자: '+esc(v.supplier.ceo)+'</td></tr>'+
+    '<tr><td class="box-red" style="background:#fff">사업장 주소</td><td class="box-red" colspan="2">'+esc(v.supplier.addr)+'</td></tr>'+
+    '<tr><td class="box-red" style="background:#fff">업태 / 종목</td><td class="box-red" colspan="2">'+esc(v.supplier.bizType)+' / '+esc(v.supplier.bizItem)+'</td></tr>'+
+    '<tr><td class="box-red" style="background:#fff">이메일</td><td class="box-red" colspan="2">'+esc(v.supplier.email)+'</td></tr>'+
+    '<tr>'+
+      '<td class="lb" rowspan="5">공<br>급<br>받<br>는<br>자</td>'+
+      '<td class="box-blue" style="background:#fff">등록번호</td>'+
+      '<td class="box-blue" colspan="2">'+esc(v.buyer.bizNo)+'</td></tr>'+
+    '<tr><td class="box-blue" style="background:#fff">상호(법인명)</td><td class="box-blue">'+esc(v.buyer.name)+'</td>'+
+      '<td class="box-blue" style="width:120px">대표자: '+esc(v.buyer.ceo)+'</td></tr>'+
+    '<tr><td class="box-blue" style="background:#fff">사업장 주소</td><td class="box-blue" colspan="2">'+esc(v.buyer.addr)+'</td></tr>'+
+    '<tr><td class="box-blue" style="background:#fff">업태 / 종목</td><td class="box-blue" colspan="2">'+esc(v.buyer.bizType)+' / '+esc(v.buyer.bizItem)+'</td></tr>'+
+    '<tr><td class="box-blue" style="background:#fff">이메일</td><td class="box-blue" colspan="2">'+esc(v.buyer.email)+'</td></tr>'+
+    '</table>'+
+    // 품목 표 (8칸)
+    '<table class="ti" style="margin-top:-1px">'+
+    '<tr><th style="width:52px">월/일</th><th>품목</th><th style="width:90px">규격</th><th style="width:60px">수량</th>'+
+      '<th style="width:90px">단가</th><th style="width:100px">공급가액</th><th style="width:80px">세액</th><th style="width:90px">비고</th></tr>'+
+    items.map(function(it){
+      return '<tr><td style="text-align:center">'+md+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.spec)+'</td>'+
+        '<td style="text-align:right">'+esc(it.qty)+'</td><td style="text-align:right">'+(it.price!==''?fmt(it.price):'')+'</td>'+
+        '<td style="text-align:right">'+(it.amount!==''?fmt(it.amount):'')+'</td>'+
+        '<td style="text-align:right">'+(it.tax!==''?fmt(it.tax):'')+'</td><td>'+esc(it.note)+'</td></tr>';
+    }).join('')+
+    '<tr class="sum"><td colspan="5" style="text-align:center">합 계</td>'+
+      '<td style="text-align:right">'+fmt(v.supply)+'</td><td style="text-align:right">'+fmt(v.tax)+'</td>'+
+      '<td style="text-align:right">'+fmt(v.total)+'</td></tr>'+
+    '<tr><td colspan="8" style="height:44px;vertical-align:top"><b>비고</b> '+esc(v.memo||'')+'</td></tr>'+
+    '</table>'+
+    '<div class="sign">발행자: '+esc(v.issuer)+' &nbsp;|&nbsp; 상태: '+esc(v.status)+' &nbsp;|&nbsp; 관리번호: '+esc(v.mgtKey)+
+      (v.status==='테스트발행' ? ' &nbsp;|&nbsp; <span style="color:#b45309">테스트발행 — 국세청 전송 없음</span>' : '')+
+      (v.status==='발행취소' ? ' &nbsp;|&nbsp; <span style="color:#c0392b">발행취소 ('+esc(v.canceledAt)+')</span>' : '')+
+    '</div>';
+  openPrintWindow('세금계산서 · ' + (v.buyer.name||''), body);
+}
+
+/* ============================================================
+   거래처 관리
+   ============================================================ */
+function loadClients(){
+  api('client.list').then(function(res){
+    if (!res.ok) { toast(res.message||'거래처를 불러오지 못했습니다.','err'); return; }
+    S.clients = res.clients;
+    $('clientCount').textContent = '전체 ' + res.total + '건';
+    renderClients();
+  }).catch(function(e){ toast(e.message,'err'); });
+}
+
+$('clientQuery').addEventListener('input', function(){
+  S.clientQuery = this.value.trim().toLowerCase();
+  S.clientPage = 1;
+  renderClients();
+});
+
+function filteredClients(){
+  var q = S.clientQuery;
+  if (!q) return S.clients;
+  return S.clients.filter(function(c){
+    return (c.name+' '+c.bizNo+' '+c.ceo+' '+c.addr+' '+c.staff).toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+function renderClients(){
+  var list = filteredClients();
+  var total = S.clients.length;
+  var dl = $('clientOptions');
+  if (dl) dl.innerHTML = S.clients.map(function(c){ return '<option value="'+esc(c.name)+'"></option>'; }).join('');
+  $('clientCount').textContent = S.clientQuery ? ('검색 ' + list.length + '건 / 전체 ' + total + '건') : ('전체 ' + total + '건');
+  if (!list.length) {
+    $('clientBody').innerHTML = '<div class="empty">거래처가 없습니다. [+ 새 거래처 등록]으로 추가하세요.</div>';
+    $('clientPager').innerHTML = '';
+    return;
+  }
+  var pages = Math.ceil(list.length / S.clientPageSize);
+  if (S.clientPage > pages) S.clientPage = pages;
+  var start = (S.clientPage-1) * S.clientPageSize;
+  var page = list.slice(start, start + S.clientPageSize);
+  var rows = page.map(function(c){
+    return '<tr data-id="'+esc(c.id)+'">'+
+      '<td><b>'+esc(c.name)+'</b>'+(c.group?' <span style="font-size:11px;color:#8190a6">'+esc(c.group)+'</span>':'')+'</td>'+
+      '<td>'+esc(c.bizNo)+'</td>'+
+      '<td>'+esc(c.ceo)+'</td>'+
+      '<td>'+esc(c.tel||c.mobile)+'</td>'+
+      '<td style="font-size:12px">'+esc(c.email)+'</td>'+
+      '<td style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.addr)+'">'+esc(c.addr)+'</td>'+
+      '<td>'+esc(c.bizType)+'</td>'+
+      '<td style="font-size:12px">'+esc(c.regDate)+'</td>'+
+      '<td class="actions">'+
+        '<button class="btn sm primary" data-act="issue">바로발행</button> '+
+        '<button class="btn sm" data-act="edit">수정</button> '+
+        '<button class="btn sm danger" data-act="del">삭제</button>'+
+      '</td></tr>';
+  }).join('');
+  $('clientBody').innerHTML = '<table class="list"><thead><tr>'+
+    '<th>상호</th><th>사업자번호</th><th>대표자</th><th>전화</th><th>이메일</th><th>주소</th><th>업태</th><th>등록일</th><th></th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table>';
+
+  if (pages > 1) {
+    var btns = '';
+    for (var i=1;i<=pages;i++){
+      if (pages > 12 && Math.abs(i-S.clientPage) > 4 && i!==1 && i!==pages) {
+        if (i===2 || i===pages-1) btns += '<span style="color:#aaa">…</span>';
+        continue;
+      }
+      btns += '<button data-p="'+i+'" class="'+(i===S.clientPage?'on':'')+'">'+i+'</button>';
+    }
+    $('clientPager').innerHTML = '<button data-p="'+(S.clientPage-1)+'" '+(S.clientPage===1?'disabled':'')+'>‹</button>'+btns+
+      '<button data-p="'+(S.clientPage+1)+'" '+(S.clientPage===pages?'disabled':'')+'>›</button>'+
+      '<span class="info">'+start+1+'-'+Math.min(start+S.clientPageSize, list.length)+' / '+list.length+'</span>';
+    $('clientPager').querySelectorAll('button[data-p]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var p = Number(b.dataset.p);
+        if (p<1 || p>pages) return;
+        S.clientPage = p; renderClients();
+      });
+    });
+  } else {
+    $('clientPager').innerHTML = '';
+  }
+
+  document.querySelectorAll('#clientBody tbody tr').forEach(function(tr){
+    var c = S.clients.filter(function(x){ return x.id===tr.dataset.id; })[0];
+    tr.querySelector('[data-act="issue"]').addEventListener('click', function(){
+      switchTab('issue');
+      pickClient(c.id);
+      pickerInput.value = c.name;
+      $('writeDate').value = todayStr();
+      window.scrollTo({top:0, behavior:'smooth'});
+      toast(c.name + ' 거래처로 발행 화면을 채웠습니다.', 'ok');
+    });
+    tr.querySelector('[data-act="edit"]').addEventListener('click', function(){ openClientModal(c); });
+    tr.querySelector('[data-act="del"]').addEventListener('click', function(){
+      if (!confirm(c.name + ' 거래처를 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) return;
+      api('client.delete', {id:c.id}).then(function(res){
+        toast(res.message||'', res.ok?'ok':'err');
+        if (res.ok) loadClients();
+      }).catch(function(e){ toast(e.message,'err'); });
+    });
+  });
+}
+
+$('btnNewClient').addEventListener('click', function(){ openClientModal(null); });
+
+function openClientModal(c){
+  c = c || {};
+  var fields = [
+    ['name','거래처명 *'],['bizNo','사업자번호'],['ceo','대표자'],['group','그룹명'],
+    ['tel','전화번호'],['mobile','휴대전화'],['fax','팩스번호'],['email','이메일'],
+    ['bizType','업태'],['bizItem','종목'],['staff','담당직원'],['grade','가격등급']
+  ];
+  var html = '<div class="form-grid">';
+  fields.forEach(function(f){
+    html += '<div class="field"><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]]||'')+'"></div>';
+  });
+  html += '<div class="field full"><label>주소</label><input data-k="addr" value="'+esc(c.addr||'')+'"></div>';
+  html += '<div class="field full"><label>메모</label><input data-k="memo" value="'+esc(c.memo||'')+'"></div>';
+  html += '</div>';
+  openModal(c.id ? ('거래처 수정 · ' + c.name) : '새 거래처 등록', html, [
+    {label:'저장', cls:'primary', action:'save-client', data:{id:c.id||''}}
+  ], '');
+}
+
+$('btnCsv').addEventListener('click', function(){ $('csvFile').click(); });
+$('btnCsvTemplate').addEventListener('click', function(){
+  var head = ['거래처명','사업자번호','대표자','그룹명','전화번호','휴대전화','팩스번호','이메일','업태','종목','주소','담당직원','메모'];
+  var sample = ['예시상호','000-00-00000','홍길동','출고처','053-000-0000','010-0000-0000','','mail@example.com','도매및소매업','슈퍼마켓','대구광역시 ...','손춘목',''];
+  var csv = head.join(',') + '\r\n' + sample.join(',') + '\r\n';
+  var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '거래처_일괄등록_양식.csv';
+  a.click();
+});
+
+$('csvFile').addEventListener('change', function(ev){
+  var file = ev.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var text = String(reader.result||'').replace(/^\ufeff/, '');
+    var rows = parseCsv(text);
+    if (rows.length < 2) { toast('CSV 파일에 데이터가 없습니다.','err'); return; }
+    var head = rows[0].map(function(h){ return String(h).trim(); });
+    var map = {
+      '거래처명':'name','상호':'name','거래처':'name','거 래 처 명':'name',
+      '사업자번호':'bizNo','사업자등록번호':'bizNo','대표자':'ceo','대표자명':'ceo',
+      '그룹명':'group','전화번호':'tel','휴대전화':'mobile','팩스번호':'fax','이메일':'email',
+      '업태':'bizType','종목':'bizItem','주소':'addr','담당직원':'staff','메모':'memo',
+      '가격등급':'grade','결제방법':'pay','부가세':'vat','최근거래일':'lastDeal','등록일':'regDate'
+    };
+    var idx = {};
+    head.forEach(function(h,i){ if (map[h]) idx[map[h]] = i; });
+    if (idx.name === undefined) { toast('CSV 첫 줄에 [거래처명] 열이 있어야 합니다.','err'); return; }
+    var data = [];
+    for (var r=1;r<rows.length;r++){
+      var row = rows[r];
+      if (!row || !row.join('').trim()) continue;
+      var obj = {};
+      Object.keys(idx).forEach(function(k){ obj[k] = String(row[idx[k]]||'').trim(); });
+      if (obj.name) data.push(obj);
+    }
+    if (!confirm(data.length + '건을 거래처에 일괄등록할까요?\n(같은 사업자번호+상호는 건너뜁니다)')) { $('csvFile').value=''; return; }
+    api('client.import', {rows:data}, 120000).then(function(res){
+      toast(res.message||'', res.ok?'ok':'err');
+      if (res.ok) { loadClients(); }
+    }).catch(function(e){ toast(e.message,'err'); });
+    $('csvFile').value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+function parseCsv(text){
+  var rows = [], row = [], cur = '', q = false;
+  for (var i=0;i<text.length;i++){
+    var ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else {
+      if (ch === '"') q = true;
+      else if (ch === ',' || ch === '\t') { row.push(cur); cur=''; }
+      else if (ch === '\n') { row.push(cur); cur=''; if (row.join('').trim()) rows.push(row); row = []; }
+      else if (ch === '\r') { /* skip */ }
+      else cur += ch;
+    }
+  }
+  if (cur !== '' || row.length) { row.push(cur); if (row.join('').trim()) rows.push(row); }
+  return rows;
+}
+
+/* ============================================================
+   모달
+   ============================================================ */
+function openModal(title, bodyHtml, buttons, size){
+  var btns = (buttons||[]).map(function(b,i){
+    return '<button class="btn '+(b.cls||'')+'" data-idx="'+i+'">'+esc(b.label)+'</button>';
+  }).join('');
+  $('modalRoot').innerHTML =
+    '<div class="backdrop" id="backdrop"><div class="modal '+(size||'')+'">'+
+      '<div class="modal-head"><h3>'+esc(title)+'</h3><button class="x" id="modalX">✕</button></div>'+
+      '<div class="modal-body">'+bodyHtml+'</div>'+
+      (btns?'<div class="modal-foot">'+btns+'</div>':'')+
+    '</div></div>';
+  $('modalX').addEventListener('click', closeModal);
+  $('backdrop').addEventListener('mousedown', function(ev){ if (ev.target === $('backdrop')) closeModal(); });
+  (buttons||[]).forEach(function(b, i){
+    var el = $('modalRoot').querySelector('[data-idx="'+i+'"]');
+    if (!el) return;
+    el.addEventListener('click', function(){ handleModalAction(b, el); });
+  });
+  S.modalButtons = buttons || [];
+}
+function closeModal(){ $('modalRoot').innerHTML=''; }
+
+function handleModalAction(b, el){
+  var action = b.action;
+  if (action === 'close') { closeModal(); return; }
+
+  if (action === 'save-company') {
+    var c = {};
+    document.querySelectorAll('[data-cf]').forEach(function(inp){ c[inp.dataset.cf] = inp.value.trim(); });
+    if (!c.bizNo) { toast('사업자등록번호를 입력해 주세요.','err'); return; }
+    if (!c.name) { toast('상호를 입력해 주세요.','err'); return; }
+    el.disabled = true;
+    api('company.save', {company:c}).then(function(res){
+      el.disabled = false;
+      toast(res.message||'', res.ok?'ok':'err');
+      if (res.ok) { S.company = res.company; fillSupplier(); closeModal(); }
+    }).catch(function(e){ el.disabled=false; toast(e.message,'err'); });
+    return;
+  }
+
+  if (action === 'save-settings') {
+    var s = {
+      linkID: $('setLinkID').value.trim(),
+      secretKey: $('setSecret').value,
+      mode: $('setMode').value,
+      corpNum: $('setCorpNum').value.trim()
+    };
+    el.disabled = true;
+    api('settings.save', {settings:s}).then(function(res){
+      el.disabled = false;
+      toast(res.message||'', res.ok?'ok':'err');
+      if (res.ok) { closeModal(); loadBalance(); }
+    }).catch(function(e){ el.disabled=false; toast(e.message,'err'); });
+    return;
+  }
+
+  if (action === 'save-client') {
+    var cl = {id: b.data && b.data.id ? b.data.id : ''};
+    document.querySelectorAll('[data-k]').forEach(function(inp){ cl[inp.dataset.k] = inp.value.trim(); });
+    if (!cl.name) { toast('거래처명을 입력해 주세요.','err'); return; }
+    el.disabled = true;
+    api('client.save', {client:cl}).then(function(res){
+      el.disabled = false;
+      if (res.ok) { toast(res.message||'', 'ok'); closeModal(); loadClients(); }
+      else if (res.code === 'dup') {
+        if (confirm(res.message + '\n\n그래도 저장할까요?')) {
+          cl.allowDup = true;
+          api('client.save', {client:cl}).then(function(r2){
+            toast(r2.message||'', r2.ok?'ok':'err');
+            if (r2.ok) { closeModal(); loadClients(); }
+          });
+        }
+      } else { toast(res.message||'', 'err'); }
+    }).catch(function(e){ el.disabled=false; toast(e.message,'err'); });
+    return;
+  }
+
+  if (action === 'edit-staff') {
+    var st = {
+      id: b.data.id,
+      name: $('edStaffName').value.trim(),
+      role: $('edStaffRole').value,
+      status: $('edStaffStatus').value,
+      password: $('edStaffPw').value
+    };
+    el.disabled = true;
+    api('staff.save', {staff:st}).then(function(res){
+      el.disabled = false;
+      toast(res.message||'', res.ok?'ok':'err');
+      if (res.ok) openStaffModal();
+    }).catch(function(e){ el.disabled=false; toast(e.message,'err'); });
+    return;
+  }
+
+  if (action === 'kill-sessions') {
+    if (!confirm('모든 사용자의 로그인 세션을 끊을까요?\n(본인도 다시 로그인해야 합니다)')) return;
+    api('invalidateAll').then(function(res){
+      toast(res.ok ? '모든 세션을 끊었습니다. 다시 로그인해 주세요.' : (res.message||''), res.ok?'ok':'err');
+      if (res.ok) forceLogout('모든 세션이 종료되었습니다. 다시 로그인해 주세요.');
+    });
+    return;
+  }
+}
+
+/* ============================================================
+   시작
+   ============================================================ */
+window.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && $('modalRoot').innerHTML) closeModal();
+});
+</script>
+</body>
+</html>
