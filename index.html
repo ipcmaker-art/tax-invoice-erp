@@ -207,6 +207,32 @@ table.list td.actions{white-space:nowrap; text-align:right}
 .status.발행취소{background:#f1f2f6; color:#7b8698}
 .empty{padding:40px 0; text-align:center; color:var(--muted)}
 
+/* ---------- 2단계: 판매·매입 / 재고 ---------- */
+.items-table select{width:100%; border:0; height:32px; background:transparent}
+.items-table input[readonly]{color:#3c4a5f; background:#f8fafd}
+.sale-banner{
+  margin-top:14px; border:1px solid #a9c0ee; background:#f3f8ff; border-radius:10px; padding:10px 14px;
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:13px; color:#1c2534;
+}
+.sale-banner b{color:var(--navy)}
+.badge{display:inline-block; font-size:11px; font-weight:800; padding:2px 7px; border-radius:20px; white-space:nowrap}
+.badge.sale{background:#e8f0ff; color:#1b4a9c}
+.badge.buy{background:#e6f7ee; color:#0f7a4d}
+.badge.adj{background:#f1f2f6; color:#6b7688}
+.badge.low{background:#fdecea; color:#b02418}
+.badge.ok{background:#e6f7ee; color:#0f7a4d}
+.badge.off{background:#f1f2f6; color:#7b8698}
+.badge.inv{background:#ede9fe; color:#5b21b6}
+.badge.unpaid{background:var(--warn-soft); color:var(--warn)}
+.badge.paid{background:#e8f7f0; color:var(--ok)}
+.kpi{display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); align-items:center}
+.kpi b{color:var(--navy); font-size:14px}
+.kpi .warn b{color:#b02418}
+table.list td.chk,table.list th.chk{width:28px; text-align:center}
+table.list td .sub{font-size:11.5px; color:var(--muted)}
+.stock-low td.stockcell{color:#b02418; font-weight:800}
+.stmt-r{text-align:right; font-variant-numeric:tabular-nums}
+
 /* ---------- 거래처 ---------- */
 .client-toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
 .client-toolbar .search{min-width:300px; flex:1}
@@ -287,6 +313,8 @@ table.list td.actions{white-space:nowrap; text-align:right}
     <button class="tab active" data-tab="issue">🧾 세금계산서 발행</button>
     <button class="tab" data-tab="list">📋 발행 내역 조회</button>
     <button class="tab" data-tab="client">🏬 거래처 관리</button>
+    <button class="tab" data-tab="trade">📦 판매·매입 관리</button>
+    <button class="tab" data-tab="stock">📊 재고 관리</button>
   </nav>
 
   <main>
@@ -381,6 +409,7 @@ table.list td.actions{white-space:nowrap; text-align:right}
           </div>
         </div>
 
+        <div id="issueSaleBanner" class="sale-banner hidden"></div>
         <div class="issue-bar">
           <div class="field memo">
             <label>비고</label>
@@ -437,6 +466,128 @@ table.list td.actions{white-space:nowrap; text-align:right}
         <div class="pager" id="clientPager"></div>
       </div>
     </section>
+    <!-- ============ 탭4 판매·매입 ============ -->
+    <section id="tab-trade" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>판매(출고) · 매입(입고) 등록</h2>
+          <span class="hint">저장하면 재고가 자동으로 반영됩니다 — 판매는 차감(−), 매입은 증가(+).</span>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>구분</label>
+            <div class="seg" id="tradeKindSeg">
+              <button type="button" data-v="판매" class="on">판매(출고)</button>
+              <button type="button" data-v="매입">매입(입고)</button>
+            </div>
+          </div>
+          <div class="field"><label>거래일자</label><input type="date" id="tradeDate"></div>
+          <div class="field grow" style="max-width:400px">
+            <label>거래처 검색 선택 (상호 · 사업자번호)</label>
+            <div class="picker" id="tradePicker">
+              <input id="tradeClientSearch" placeholder="거래처명 또는 사업자번호" autocomplete="off">
+              <div class="picker-list" id="tradeClientList"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>결제구분</label>
+            <select id="tradePay"><option>현금</option><option>계좌</option><option>외상(미수)</option></select>
+          </div>
+          <div class="field grow" style="min-width:200px"><label>비고</label><input id="tradeMemo" placeholder="예) 11월 정기 납품"></div>
+          <button class="btn sm" id="btnTradeReset" style="margin-left:auto">↺ 초기화</button>
+        </div>
+
+        <div class="items-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width:28%">품목</th>
+                <th style="width:11%">규격</th>
+                <th style="width:7%">단위</th>
+                <th style="width:9%">수량</th>
+                <th style="width:11%">단가</th>
+                <th style="width:13%">공급가액</th>
+                <th style="width:11%">세액</th>
+                <th style="width:34px"></th>
+              </tr>
+            </thead>
+            <tbody id="tradeLineRows"></tbody>
+          </table>
+          <div class="items-foot">
+            <button class="btn sm" id="btnTradeAddLine">＋ 품목 추가</button>
+            <button class="btn sm" id="btnTradeNewItem">＋ 새 품목 등록</button>
+            <span class="hint" style="font-size:12px;color:var(--muted)">품목을 고르면 규격·단위·단가가 자동으로 채워지고, 수량·단가로 공급가액과 세액(10%)이 계산됩니다.</span>
+            <div class="totals">
+              <div class="t"><span>공급가액</span><b id="tradeSumSupply">0</b></div>
+              <div class="t"><span>세액</span><b id="tradeSumTax">0</b></div>
+              <div class="t total"><span>합계</span><b id="tradeSumTotal">0</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="issue-bar">
+          <div class="field grow" id="tradeStockNote" style="font-size:12.5px;color:var(--muted)">저장 시 재고가 함께 바뀝니다.</div>
+          <button class="btn navy" id="btnTradeSave" style="width:200px;height:40px">📦 판매·매입 저장</button>
+        </div>
+        <div id="tradeSaveResult"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>판매 · 매입 내역</h2>
+          <span class="hint" id="tradeSelectedNote">판매 건을 선택하면 세금계산서 발행·거래명세표 인쇄를 할 수 있습니다.</span>
+        </div>
+        <div class="filters">
+          <div class="field"><label>시작일</label><input type="date" id="tradeFrom"></div>
+          <div class="field"><label>종료일</label><input type="date" id="tradeTo"></div>
+          <div class="field"><label>구분</label>
+            <select id="tradeKindFilter"><option>전체</option><option>판매</option><option>매입</option><option>조정</option></select>
+          </div>
+          <div class="field" style="min-width:200px"><label>거래처 / 품목 / 전표</label><input id="tradeQ" placeholder="거래처명·품목명·전표번호"></div>
+          <div class="field"><label>계산서</label>
+            <select id="tradeInvFilter"><option>전체</option><option>발행완료</option><option>미발행</option></select>
+          </div>
+          <div class="field"><label>입금</label>
+            <select id="tradePaidFilter"><option>전체</option><option>미입금</option><option>입금완료</option></select>
+          </div>
+          <button class="btn primary" id="btnTradeSearch">🔍 조회</button>
+        </div>
+        <div class="filters" style="margin-top:12px">
+          <button class="btn" id="btnTradeInvoice">🧾 선택 계산서 발행</button>
+          <button class="btn" id="btnTradeStatement">🖨️ 거래명세표 인쇄</button>
+          <button class="btn" id="btnTradeReceive">💰 입금완료</button>
+          <button class="btn" id="btnTradeUnreceive">↩ 미입금으로</button>
+          <button class="btn danger" id="btnTradeDelete">🗑️ 선택 삭제</button>
+          <div class="kpi" style="margin-left:auto">
+            <div>건수 <b id="tradeCount">0</b></div>
+            <div>매출 <b id="tradeSaleSum">0원</b></div>
+            <div>매입 <b id="tradeBuySum">0원</b></div>
+            <div class="warn">미수금 <b id="tradeUnpaid">0원</b></div>
+          </div>
+        </div>
+        <div id="tradeBody"></div>
+      </div>
+    </section>
+
+    <!-- ============ 탭5 재고 ============ -->
+    <section id="tab-stock" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>재고 관리</h2>
+          <span class="hint" id="stockSummary">품목 0건</span>
+        </div>
+        <div class="client-toolbar">
+          <div class="field search"><label>품목코드 · 품목명 · 규격 검색</label>
+            <input id="stockQuery" placeholder="검색어를 입력하면 바로 걸러집니다"></div>
+          <button class="btn primary" id="btnNewItem">＋ 품목 등록</button>
+          <button class="btn" id="btnItemCsv">📥 CSV 일괄등록</button>
+          <button class="btn" id="btnItemCsvTemplate">⬇ 양식 내려받기</button>
+          <button class="btn" id="btnItemCsvExport">📤 CSV 내보내기</button>
+          <input type="file" id="itemCsvFile" accept=".csv,text/csv" class="hidden">
+        </div>
+        <div id="stockBody"></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -463,7 +614,14 @@ var S = {
   invoices: [],
   popbill: { linked: false, mode: 'TEST' },
   chargeDirection: '영수',
-  issuing: false
+  issuing: false,
+  items: [],
+  trades: [],
+  tradeSel: {},
+  tradeKind: '판매',
+  tradeLoaded: false,
+  stockQuery: '',
+  issueSaleIds: []
 };
 
 /* ============================================================
@@ -561,9 +719,14 @@ function enterApp(){
   $('writeDate').value = todayStr();
   $('listFrom').value = monthStart();
   $('listTo').value = todayStr();
+  $('tradeDate').value = todayStr();
+  $('tradeFrom').value = monthStart();
+  $('tradeTo').value = todayStr();
   fillSupplier();
   resetItems();
+  resetTradeLines();
   loadClients();
+  loadItems();
   loadBalance();
   loadCertStatus();
   switchTab('issue');
@@ -649,9 +812,11 @@ document.querySelectorAll('.tab').forEach(function(btn){
 });
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===name); });
-  ['issue','list','client'].forEach(function(t){ $('tab-'+t).classList.toggle('hidden', t!==name); });
+  ['issue','list','client','trade','stock'].forEach(function(t){ $('tab-'+t).classList.toggle('hidden', t!==name); });
   if (name==='list') loadInvoices();
   if (name==='client') renderClients();
+  if (name==='trade') loadTrades();
+  if (name==='stock') { renderStock(); loadItems(); }
 }
 
 /* ============================================================
@@ -684,6 +849,7 @@ $('btnResetIssue').addEventListener('click', function(){
   if (!confirm('입력한 발행 내용을 지우고 새로 시작할까요?')) return;
   clearBuyer(); $('issueMemo').value=''; $('clientSearch').value='';
   $('writeDate').value = todayStr(); setCharge('영수'); resetItems(); $('issueResult').innerHTML='';
+  S.issueSaleIds = []; showIssueBanner([]);
 });
 
 function setCharge(v){
@@ -757,6 +923,7 @@ function addItemRow(){
   tr.innerHTML = itemRowHtml();
   tbody.appendChild(tr);
   bindItemRow(tr);
+  return tr;
 }
 function bindItemRow(tr){
   var qty = tr.querySelector('.it-qty'), price = tr.querySelector('.it-price'),
@@ -843,11 +1010,14 @@ $('btnIssue').addEventListener('click', function(){
     memo: $('issueMemo').value.trim(),
     supplier: supplier, buyer: buyer, items: items, clientId: S.selectedClientId
   };
-  if (!confirm('이 내용으로 발행할까요?\n\n공급받는자: ' + buyer.name + '\n합계: ' + won(updateTotals().supply + updateTotals().tax))) return;
+  var saleIds = S.issueSaleIds.slice();
+  if (saleIds.length) {
+    if (!confirm('판매 ' + saleIds.length + '건을 세금계산서로 발행할까요?\n\n공급받는자: ' + buyer.name + '\n합계: ' + won(updateTotals().supply + updateTotals().tax) + '\n\n발행하면 판매 건에 계산서 번호가 자동으로 연결됩니다.')) return;
+  } else if (!confirm('이 내용으로 발행할까요?\n\n공급받는자: ' + buyer.name + '\n합계: ' + won(updateTotals().supply + updateTotals().tax))) return;
 
   S.issuing = true;
   var btn = $('btnIssue'); btn.disabled = true; btn.innerHTML = '<span class="loading"></span> 발행 중';
-  api('invoice.issue', {invoice: payload}, 120000).then(function(res){
+  api('invoice.issue', {invoice: payload, saleIds: saleIds}, 120000).then(function(res){
     S.issuing = false; btn.disabled = false; btn.textContent = '🧾 발행하기';
     if (!res.ok) {
       toast(res.message || '발행하지 못했습니다.', 'err');
@@ -868,6 +1038,11 @@ $('btnIssue').addEventListener('click', function(){
     $('btnPrintJustNow').addEventListener('click', function(){ printInvoice(res.invoice); });
     $('btnGoList').addEventListener('click', function(){ switchTab('list'); loadInvoices(); });
     resetItems(); $('issueMemo').value='';
+    if (res.linkedSales) {
+      S.issueSaleIds = []; showIssueBanner([]);
+      S.tradeLoaded = false;
+      toast('판매 ' + res.linkedSales + '건에 계산서 ' + res.calcNo + ' 를 연결했습니다.', 'ok');
+    }
   }).catch(function(err){
     S.issuing = false; btn.disabled = false; btn.textContent = '🧾 발행하기';
     toast(err.message, 'err');
@@ -1364,6 +1539,673 @@ function parseCsv(text){
 }
 
 /* ============================================================
+   품목 · 재고 (2단계)
+   ============================================================ */
+function loadItems(){
+  return api('item.list').then(function(res){
+    if (!res.ok) { toast(res.message || '품목을 불러오지 못했습니다.', 'err'); return; }
+    S.items = res.items || [];
+    var low = res.lowCount || 0;
+    $('stockSummary').innerHTML = '품목 <b>' + res.total + '</b>건' +
+      (low ? ' · <span class="badge low">재고부족 ' + low + '건</span>' : ' · 재고부족 없음');
+    renderStock();
+    renderTradeItemOptions();
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+
+function itemOptionsHtml(selId){
+  var html = '<option value="">품목 선택</option>';
+  S.items.filter(function(it){ return it.status !== '중지'; }).forEach(function(it){
+    html += '<option value="' + esc(it.id) + '"' + (it.id === selId ? ' selected' : '') + '>' +
+      esc(it.code) + ' · ' + esc(it.name) + (it.spec ? ' (' + esc(it.spec) + ')' : '') +
+      ' · 재고 ' + fmt(it.stock) + esc(it.unit || '') + '</option>';
+  });
+  return html;
+}
+
+function renderTradeItemOptions(){
+  document.querySelectorAll('#tradeLineRows .ln-item').forEach(function(sel){
+    var cur = sel.value;
+    sel.innerHTML = itemOptionsHtml(cur);
+    if (cur && sel.value !== cur) sel.value = '';
+  });
+}
+
+function filteredItems(){
+  var q = S.stockQuery;
+  if (!q) return S.items;
+  return S.items.filter(function(it){
+    return (it.code + ' ' + it.name + ' ' + it.spec).toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+function renderStock(){
+  var list = filteredItems();
+  if (!list.length) {
+    $('stockBody').innerHTML = '<div class="empty">' +
+      (S.items.length ? '검색 결과가 없습니다.' : '등록된 품목이 없습니다. [＋ 품목 등록]으로 시작하세요.') + '</div>';
+    return;
+  }
+  var rows = list.map(function(it){
+    var stBadge = it.status === '중지' ? '<span class="badge off">중지</span>' :
+      (it.low ? '<span class="badge low">재고부족</span>' : '<span class="badge ok">정상</span>');
+    return '<tr data-id="' + esc(it.id) + '" class="' + (it.low ? 'stock-low' : '') + '">' +
+      '<td><b>' + esc(it.code) + '</b></td>' +
+      '<td>' + esc(it.name) + '</td>' +
+      '<td>' + esc(it.spec) + '</td>' +
+      '<td>' + esc(it.unit) + '</td>' +
+      '<td class="num">' + fmt(it.buyPrice) + '</td>' +
+      '<td class="num">' + fmt(it.sellPrice) + '</td>' +
+      '<td class="num stockcell">' + fmt(it.stock) + '</td>' +
+      '<td class="num">' + fmt(it.safeStock) + '</td>' +
+      '<td>' + stBadge + '</td>' +
+      '<td class="actions">' +
+        '<button class="btn sm" data-act="adjust">재고조정</button> ' +
+        '<button class="btn sm" data-act="history">이력</button> ' +
+        '<button class="btn sm" data-act="edit">수정</button> ' +
+        '<button class="btn sm danger" data-act="del">삭제</button>' +
+      '</td></tr>';
+  }).join('');
+  $('stockBody').innerHTML = '<table class="list"><thead><tr>' +
+    '<th>품목코드</th><th>품목명</th><th>규격</th><th>단위</th>' +
+    '<th style="text-align:right">매입단가</th><th style="text-align:right">매출단가</th>' +
+    '<th style="text-align:right">현재고</th><th style="text-align:right">안전재고</th><th>상태</th><th></th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table>';
+
+  document.querySelectorAll('#stockBody tbody tr').forEach(function(tr){
+    var it = S.items.filter(function(x){ return x.id === tr.dataset.id; })[0];
+    tr.querySelector('[data-act="edit"]').addEventListener('click', function(){ openItemModal(it); });
+    tr.querySelector('[data-act="adjust"]').addEventListener('click', function(){ openAdjustModal(it); });
+    tr.querySelector('[data-act="history"]').addEventListener('click', function(){ openItemHistory(it); });
+    tr.querySelector('[data-act="del"]').addEventListener('click', function(){
+      if (!confirm(it.name + ' 품목을 삭제할까요?\n입출고 이력이 있으면 삭제되지 않습니다.')) return;
+      api('item.delete', {id: it.id}).then(function(res){
+        toast(res.message || '', res.ok ? 'ok' : 'err');
+        if (res.ok) loadItems();
+      }).catch(function(e){ toast(e.message, 'err'); });
+    });
+  });
+}
+
+$('stockQuery').addEventListener('input', function(){
+  S.stockQuery = this.value.trim().toLowerCase();
+  renderStock();
+});
+$('btnNewItem').addEventListener('click', function(){ openItemModal(null); });
+
+function openItemModal(it){
+  it = it || {};
+  var html = '<div class="form-grid">' +
+    '<div class="field"><label>품목코드 (비우면 자동)</label><input data-if="code" value="' + esc(it.code || '') + '" placeholder="예) P0001"></div>' +
+    '<div class="field"><label>품목명 *</label><input data-if="name" value="' + esc(it.name || '') + '"></div>' +
+    '<div class="field"><label>규격</label><input data-if="spec" value="' + esc(it.spec || '') + '"></div>' +
+    '<div class="field"><label>단위</label><input data-if="unit" value="' + esc(it.unit || 'EA') + '"></div>' +
+    '<div class="field"><label>매입단가</label><input data-if="buyPrice" inputmode="numeric" value="' + (it.buyPrice || '') + '"></div>' +
+    '<div class="field"><label>매출단가</label><input data-if="sellPrice" inputmode="numeric" value="' + (it.sellPrice || '') + '"></div>' +
+    '<div class="field"><label>안전재고</label><input data-if="safeStock" inputmode="numeric" value="' + (it.safeStock || '') + '"></div>' +
+    '<div class="field"><label>상태</label><select data-if="status">' +
+      '<option' + (it.status === '중지' ? '' : ' selected') + '>사용</option>' +
+      '<option' + (it.status === '중지' ? ' selected' : '') + '>중지</option></select></div>' +
+    (it.id ? '' : '<div class="field"><label>현재고 (초기재고)</label><input data-if="stock" inputmode="numeric" value="0"></div>') +
+    '<div class="field' + (it.id ? ' full' : '') + '"><label>메모</label><input data-if="memo" value="' + esc(it.memo || '') + '"></div>' +
+    '</div>' +
+    '<p class="note" style="margin-top:14px">' + (it.id
+      ? '현재고(<b>' + fmt(it.stock) + '</b>)는 여기서 바꾸지 않습니다. 수량 변경은 목록의 <b>[재고조정]</b>으로 사유와 함께 기록하세요.'
+      : '초기재고를 넣으면 [입출고 이력]에 <b>신규 등록 초기재고</b>로 기록됩니다.') +
+    ' · 안전재고보다 현재고가 적으면 목록에 <b>재고부족</b> 배지가 표시됩니다.</p>';
+  openModal(it.id ? ('품목 수정 · ' + it.name) : '새 품목 등록', html, [
+    {label:'저장', cls:'primary', action:'save-item', data:{id: it.id || ''}}
+  ], '');
+}
+
+function openAdjustModal(it){
+  var html = '<p class="note"><b>' + esc(it.code) + ' ' + esc(it.name) + '</b> · 현재고 <b>' + fmt(it.stock) + esc(it.unit || '') +
+    '</b><br>조정 수량은 증가는 <b>+</b>, 감소는 <b>−</b>로 적습니다. 사유는 이력에 그대로 남습니다.</p>' +
+    '<div class="form-grid">' +
+    '<div class="field"><label>조정 수량 (+/−)</label><input id="adjDelta" inputmode="numeric" placeholder="예) 5 또는 -3"></div>' +
+    '<div class="field"><label>조정 후 재고</label><input id="adjAfter" readonly value="' + fmt(it.stock) + '"></div>' +
+    '<div class="field full"><label>사유 *</label><input id="adjReason" placeholder="예) 재고실사 오차, 파손 폐기, 반품 입고"></div>' +
+    '</div>';
+  openModal('재고 조정 · ' + it.name, html, [
+    {label:'조정 저장', cls:'primary', action:'adjust-item', data:{id: it.id}}
+  ], 'narrow');
+  $('adjDelta').addEventListener('input', function(){
+    $('adjAfter').value = fmt(it.stock + num(this.value));
+  });
+}
+
+function openItemHistory(it){
+  api('item.history', {id: it.id}).then(function(res){
+    if (!res.ok) { toast(res.message || '이력을 불러오지 못했습니다.', 'err'); return; }
+    var rows = (res.history || []).map(function(h){
+      var kindBadge = h.kind === '판매' ? '<span class="badge sale">판매</span>' :
+        (h.kind === '매입' ? '<span class="badge buy">매입</span>' : '<span class="badge adj">조정</span>');
+      var mv = h.kind === '판매' ? -h.qty : h.qty;
+      return '<tr><td>' + esc(h.date) + '<div class="sub">' + esc(h.at) + '</div></td>' +
+        '<td>' + kindBadge + '</td>' +
+        '<td class="num" style="color:' + (mv < 0 ? '#b02418' : '#0f7a4d') + '">' + (mv > 0 ? '+' : '') + fmt(mv) + '</td>' +
+        '<td>' + (h.clientName ? esc(h.clientName) : '-') + '</td>' +
+        '<td>' + esc(h.memo) + '</td>' +
+        '<td>' + esc(h.slipNo) + '</td>' +
+        '<td>' + esc(h.by) + '</td></tr>';
+    }).join('');
+    var html = '<p class="note"><b>' + esc(res.item.code) + ' ' + esc(res.item.name) + '</b> · 현재고 <b>' + fmt(res.item.stock) +
+      '</b> · 입고 누계 ' + fmt(res.inQty) + ' / 출고 누계 ' + fmt(res.outQty) + ' · 이력 ' + res.count + '건</p>' +
+      (res.count ? '<table class="list"><thead><tr><th>일자</th><th>구분</th><th style="text-align:right">수량</th>' +
+        '<th>거래처</th><th>사유/비고</th><th>전표</th><th>등록자</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        : '<div class="empty">아직 입출고 이력이 없습니다.</div>');
+    openModal('입출고 이력 · ' + res.item.name, html, [{label:'닫기', cls:'', action:'close'}], 'wide');
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+
+/* ---------- 품목 CSV ---------- */
+$('btnItemCsv').addEventListener('click', function(){ $('itemCsvFile').click(); });
+$('btnItemCsvTemplate').addEventListener('click', function(){
+  var head = ['품목코드', '품목명', '규격', '단위', '매입단가', '매출단가', '현재고', '안전재고', '메모'];
+  var sample = ['P0001', '예시품목', '1kg', 'EA', '8000', '10000', '10', '3', ''];
+  var csv = head.join(',') + '\r\n' + sample.join(',') + '\r\n';
+  var blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '품목_일괄등록_양식.csv';
+  a.click();
+});
+$('btnItemCsvExport').addEventListener('click', function(){
+  if (!S.items.length) { toast('내보낼 품목이 없습니다.', 'err'); return; }
+  var head = ['품목코드','품목명','규격','단위','매입단가','매출단가','현재고','안전재고','상태','메모'];
+  var lines = [head.join(',')];
+  S.items.forEach(function(it){
+    lines.push([it.code, it.name, it.spec, it.unit, it.buyPrice, it.sellPrice, it.stock, it.safeStock, it.status, it.memo]
+      .map(function(v){ var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '품목재고_' + todayStr() + '.csv';
+  a.click();
+  toast('품목 ' + S.items.length + '건을 CSV로 내보냈습니다.', 'ok');
+});
+$('itemCsvFile').addEventListener('change', function(ev){
+  var file = ev.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var text = String(reader.result || '').replace(/^\ufeff/, '');
+    var rows = parseCsv(text);
+    if (rows.length < 2) { toast('CSV 파일에 데이터가 없습니다.', 'err'); return; }
+    var head = rows[0].map(function(h){ return String(h).trim(); });
+    var map = { '품목코드':'code','코드':'code','품목명':'name','품명':'name','규격':'spec','단위':'unit',
+      '매입단가':'buyPrice','입고단가':'buyPrice','매출단가':'sellPrice','판매단가':'sellPrice',
+      '현재고':'stock','재고':'stock','안전재고':'safeStock','메모':'memo','상태':'status' };
+    var idx = {};
+    head.forEach(function(h, i){ if (map[h]) idx[map[h]] = i; });
+    if (idx.name === undefined) { toast('CSV 첫 줄에 [품목명] 열이 있어야 합니다.', 'err'); return; }
+    var data = [];
+    for (var r = 1; r < rows.length; r++){
+      var row = rows[r];
+      if (!row || !row.join('').trim()) continue;
+      var obj = {};
+      Object.keys(idx).forEach(function(k){ obj[k] = String(row[idx[k]] || '').trim(); });
+      if (obj.name) data.push(obj);
+    }
+    if (!confirm(data.length + '건을 품목에 일괄등록할까요?\n(같은 코드+품목명+규격은 건너뜁니다)')) { $('itemCsvFile').value = ''; return; }
+    api('item.import', {rows: data}, 120000).then(function(res){
+      toast(res.message || '', res.ok ? 'ok' : 'err');
+      if (res.ok) loadItems();
+    }).catch(function(e){ toast(e.message, 'err'); });
+    $('itemCsvFile').value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+/* ============================================================
+   판매 · 매입 (2단계)
+   ============================================================ */
+function tradeLineHtml(){
+  return '<tr>' +
+    '<td><select class="ln-item"></select></td>' +
+    '<td><input class="ln-spec" readonly tabindex="-1"></td>' +
+    '<td><input class="ln-unit" readonly tabindex="-1" style="text-align:center"></td>' +
+    '<td class="amt"><input class="ln-qty" inputmode="decimal" placeholder="0" style="text-align:right"></td>' +
+    '<td class="amt"><input class="ln-price" inputmode="numeric" placeholder="0" style="text-align:right"></td>' +
+    '<td class="amt"><input class="ln-amount" inputmode="numeric" placeholder="0" style="text-align:right"></td>' +
+    '<td class="amt"><input class="ln-tax" inputmode="numeric" placeholder="0" style="text-align:right"></td>' +
+    '<td class="del"><button type="button" title="행 삭제">✕</button></td>' +
+  '</tr>';
+}
+
+function addTradeLine(){
+  var tr = document.createElement('tr');
+  tr.innerHTML = tradeLineHtml();
+  $('tradeLineRows').appendChild(tr);
+  tr.querySelector('.ln-item').innerHTML = itemOptionsHtml('');
+  bindTradeLine(tr);
+  return tr;
+}
+
+function bindTradeLine(tr){
+  var sel = tr.querySelector('.ln-item'), qty = tr.querySelector('.ln-qty'),
+      price = tr.querySelector('.ln-price'), amount = tr.querySelector('.ln-amount'), tax = tr.querySelector('.ln-tax');
+
+  function recalc(changed){
+    var q = num(qty.value), p = num(price.value);
+    if (changed === 'qty' || changed === 'price') amount.value = (q && p) ? String(Math.round(q * p)) : '';
+    var a = num(amount.value);
+    if (changed !== 'tax') tax.value = a ? String(Math.round(a * 0.1)) : '';
+    tradeTotals();
+  }
+
+  sel.addEventListener('change', function(){
+    var it = S.items.filter(function(x){ return x.id === sel.value; })[0];
+    tr.querySelector('.ln-spec').value = it ? (it.spec || '') : '';
+    tr.querySelector('.ln-unit').value = it ? (it.unit || '') : '';
+    if (!it) { tradeTotals(); return; }
+    price.value = String(S.tradeKind === '판매' ? (it.sellPrice || 0) : (it.buyPrice || 0));
+    if (!num(qty.value)) qty.value = '1';
+    recalc('price');
+  });
+  qty.addEventListener('input', function(){ recalc('qty'); });
+  price.addEventListener('input', function(){ recalc('price'); });
+  amount.addEventListener('input', function(){ recalc('amount'); });
+  tax.addEventListener('input', function(){ recalc('tax'); });
+  tr.querySelector('.del button').addEventListener('click', function(){
+    var rows = $('tradeLineRows').querySelectorAll('tr');
+    if (rows.length <= 1) {
+      sel.value = '';
+      tr.querySelectorAll('input').forEach(function(i){ i.value = ''; });
+      tradeTotals();
+      return;
+    }
+    tr.remove(); tradeTotals();
+  });
+}
+
+function tradeTotals(){
+  var supply = 0, tax = 0, qty = 0;
+  $('tradeLineRows').querySelectorAll('tr').forEach(function(tr){
+    supply += num(tr.querySelector('.ln-amount').value);
+    tax += num(tr.querySelector('.ln-tax').value);
+    qty += num(tr.querySelector('.ln-qty').value);
+  });
+  $('tradeSumSupply').textContent = fmt(supply);
+  $('tradeSumTax').textContent = fmt(tax);
+  $('tradeSumTotal').textContent = fmt(supply + tax);
+  $('tradeStockNote').textContent = S.tradeKind === '판매'
+    ? '판매 저장 시 재고가 수량만큼 차감됩니다. (총 ' + fmt(qty) + '개)'
+    : '매입 저장 시 재고가 수량만큼 증가합니다. (총 ' + fmt(qty) + '개)';
+  return {supply: supply, tax: tax, total: supply + tax};
+}
+
+function resetTradeLines(){
+  $('tradeLineRows').innerHTML = '';
+  addTradeLine(); addTradeLine();
+  tradeTotals();
+  $('tradeSaveResult').innerHTML = '';
+}
+
+$('btnTradeAddLine').addEventListener('click', function(){ addTradeLine(); });
+$('btnTradeNewItem').addEventListener('click', function(){ openItemModal(null); });
+
+document.querySelectorAll('#tradeKindSeg button').forEach(function(b){
+  b.addEventListener('click', function(){
+    S.tradeKind = b.dataset.v;
+    document.querySelectorAll('#tradeKindSeg button').forEach(function(x){ x.classList.toggle('on', x.dataset.v === S.tradeKind); });
+    $('btnTradeSave').textContent = S.tradeKind === '판매' ? '📦 판매(출고) 저장' : '📦 매입(입고) 저장';
+    // 이미 고른 품목의 단가를 구분에 맞게 다시 채운다
+    $('tradeLineRows').querySelectorAll('tr').forEach(function(tr){
+      var id = tr.querySelector('.ln-item').value;
+      if (!id) return;
+      var it = S.items.filter(function(x){ return x.id === id; })[0];
+      if (!it) return;
+      tr.querySelector('.ln-price').value = String(S.tradeKind === '판매' ? (it.sellPrice || 0) : (it.buyPrice || 0));
+      tr.querySelector('.ln-price').dispatchEvent(new Event('input'));
+    });
+    tradeTotals();
+  });
+});
+
+/* 거래처 검색 드롭다운 (판매·매입용) */
+var tPickerInput = $('tradeClientSearch'), tPickerList = $('tradeClientList');
+tPickerInput.addEventListener('focus', function(){ renderTradePicker(tPickerInput.value); });
+tPickerInput.addEventListener('input', function(){ renderTradePicker(tPickerInput.value); });
+document.addEventListener('click', function(ev){
+  if (!ev.target.closest('#tradePicker')) tPickerList.classList.remove('open');
+});
+function renderTradePicker(q){
+  q = String(q || '').toLowerCase().trim();
+  var list = S.clients.filter(function(c){
+    if (!q) return true;
+    return (c.name + ' ' + c.bizNo + ' ' + c.ceo).toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 60);
+  tPickerList.innerHTML = list.length ? list.map(function(c){
+    return '<div class="picker-item" data-id="' + esc(c.id) + '">' +
+      '<span class="nm">' + esc(c.name) + '</span><span class="bz">' + esc(c.bizNo) + '</span>' +
+      '<span class="grp">' + esc(c.group || '') + '</span></div>';
+  }).join('') : '<div class="picker-empty">검색 결과가 없습니다. [🏬 거래처 관리]에서 등록할 수 있습니다.</div>';
+  tPickerList.classList.add('open');
+  tPickerList.querySelectorAll('.picker-item').forEach(function(el){
+    el.addEventListener('mousedown', function(ev){ ev.preventDefault(); pickTradeClient(el.dataset.id); });
+  });
+}
+function pickTradeClient(id){
+  var c = S.clients.filter(function(x){ return x.id === id; })[0];
+  if (!c) return;
+  S.tradeClientId = c.id; S.tradeClientName = c.name; S.tradeClientBizNo = c.bizNo || '';
+  tPickerInput.value = c.name;
+  tPickerList.classList.remove('open');
+}
+
+$('btnTradeSave').addEventListener('click', function(){
+  var lines = [];
+  $('tradeLineRows').querySelectorAll('tr').forEach(function(tr){
+    var id = tr.querySelector('.ln-item').value;
+    if (!id) return;
+    lines.push({
+      itemId: id,
+      qty: tr.querySelector('.ln-qty').value.trim(),
+      price: tr.querySelector('.ln-price').value.trim(),
+      amount: num(tr.querySelector('.ln-amount').value),
+      tax: tr.querySelector('.ln-tax').value.trim()
+    });
+  });
+  if (!lines.length) { toast('품목을 1개 이상 선택해 주세요.', 'err'); return; }
+  if (!S.tradeClientName) { toast('거래처를 검색해 선택해 주세요.', 'err'); tPickerInput.focus(); return; }
+  var totals = tradeTotals();
+  if (!confirm(S.tradeKind + ' 내역을 저장할까요?\n\n거래처: ' + S.tradeClientName + '\n품목: ' + lines.length + '건\n합계: ' + won(totals.total) +
+    '\n결제: ' + $('tradePay').value)) return;
+
+  var btn = this;
+  btn.disabled = true;
+  var payload = {
+    kind: S.tradeKind, date: $('tradeDate').value || todayStr(),
+    clientId: S.tradeClientId || '', clientName: S.tradeClientName, bizNo: S.tradeClientBizNo || '',
+    payType: $('tradePay').value, memo: $('tradeMemo').value.trim(), lines: lines
+  };
+
+  function send(force){
+    var t = JSON.parse(JSON.stringify(payload));
+    if (force) t.force = true;
+    api('trade.save', {trade: t}, 120000).then(function(res){
+      if (!res.ok && res.code === 'short_stock') {
+        if (confirm(res.message + '\n\n그래도 저장할까요? (재고가 마이너스가 됩니다)')) { send(true); return; }
+        btn.disabled = false; return;
+      }
+      btn.disabled = false;
+      if (!res.ok) {
+        toast(res.message || '저장하지 못했습니다.', 'err');
+        $('tradeSaveResult').innerHTML = '<div class="issue-result warn"><div class="r-title">저장 실패</div><div class="kv">' + esc(res.message || '') + '</div></div>';
+        return;
+      }
+      var stocks = (res.stocks || []).map(function(s){ return esc(s.name) + ' ' + fmt(s.stock); }).join(' · ');
+      $('tradeSaveResult').innerHTML = '<div class="issue-result">' +
+        '<div class="r-title">✔ ' + esc(res.kind) + ' 저장</div>' +
+        '<div class="kv">전표 <b>' + esc(res.slipNo) + '</b></div>' +
+        '<div class="kv">품목 <b>' + res.count + '건</b> · 합계 <b>' + won(res.total) + '</b></div>' +
+        '<div class="kv">재고 반영: ' + (stocks || '-') + '</div></div>';
+      toast(res.message || '저장했습니다.', 'ok');
+      resetTradeLines();
+      $('tradeMemo').value = '';
+      loadItems();
+      if (S.tradeLoaded) loadTrades();
+    }).catch(function(e){ btn.disabled = false; toast(e.message, 'err'); });
+  }
+  send(false);
+});
+
+$('btnTradeReset').addEventListener('click', function(){
+  resetTradeLines();
+  S.tradeClientId = ''; S.tradeClientName = ''; S.tradeClientBizNo = '';
+  tPickerInput.value = ''; $('tradeMemo').value = ''; $('tradeDate').value = todayStr();
+});
+
+/* ---------- 판매·매입 목록 ---------- */
+$('btnTradeSearch').addEventListener('click', function(){ loadTrades(); });
+$('tradeQ').addEventListener('keydown', function(e){ if (e.key === 'Enter') loadTrades(); });
+['tradeKindFilter','tradeInvFilter','tradePaidFilter'].forEach(function(id){
+  $(id).addEventListener('change', function(){ loadTrades(); });
+});
+
+function loadTrades(){
+  var body = {
+    from: $('tradeFrom').value, to: $('tradeTo').value, kind: $('tradeKindFilter').value,
+    q: $('tradeQ').value.trim(), invoice: $('tradeInvFilter').value, paid: $('tradePaidFilter').value
+  };
+  api('trade.list', body).then(function(res){
+    if (!res.ok) { $('tradeBody').innerHTML = '<div class="empty">' + esc(res.message || '조회하지 못했습니다.') + '</div>'; return; }
+    S.trades = res.trades || [];
+    S.tradeLoaded = true;
+    var ids = {};
+    S.trades.forEach(function(t){ ids[t.id] = true; });
+    Object.keys(S.tradeSel).forEach(function(k){ if (!ids[k]) delete S.tradeSel[k]; });
+    $('tradeCount').textContent = res.count + '건';
+    $('tradeSaleSum').textContent = won(res.sum.sale);
+    $('tradeBuySum').textContent = won(res.sum.buy);
+    $('tradeUnpaid').textContent = won(res.sum.unpaid) + (res.sum.unpaidCount ? ' (' + res.sum.unpaidCount + '건)' : '');
+    renderTrades();
+  }).catch(function(e){ $('tradeBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+
+function selectedTradeIds(){ return Object.keys(S.tradeSel).filter(function(k){ return S.tradeSel[k]; }); }
+
+function renderTrades(){
+  var list = S.trades;
+  var selN = selectedTradeIds().length;
+  $('tradeSelectedNote').innerHTML = selN
+    ? '<b>' + selN + '건 선택됨</b> — 판매 건은 [🧾 선택 계산서 발행], 선택분은 [🖨️ 거래명세표 인쇄]·[🗑️ 선택 삭제]를 쓸 수 있습니다.'
+    : '판매 건을 선택하면 세금계산서 발행·거래명세표 인쇄를 할 수 있습니다.';
+  if (!list.length) {
+    $('tradeBody').innerHTML = '<div class="empty">조건에 맞는 판매·매입 내역이 없습니다. 위에서 등록하거나 기간을 넓혀 조회해 보세요.</div>';
+    return;
+  }
+  var rows = list.map(function(v){
+    var kindBadge = v.kind === '판매' ? '<span class="badge sale">판매</span>' :
+      (v.kind === '매입' ? '<span class="badge buy">매입</span>' : '<span class="badge adj">조정</span>');
+    var invCell = v.invoiceNo
+      ? '<span class="badge ' + (v.invoiceStatus === '발행취소' ? 'off' : 'inv') + '">' + esc(v.invoiceStatus === '발행취소' ? '취소 ' + v.invoiceNo : v.invoiceNo) + '</span>'
+      : '<span class="badge off">미발행</span>';
+    var payCell = v.kind === '조정' ? '<span class="badge adj">-</span>' :
+      (esc(v.payType) + ' ' + (v.paid === '입금완료'
+        ? '<span class="badge paid">입금완료</span>'
+        : '<span class="badge unpaid">미입금</span>'));
+    return '<tr data-id="' + esc(v.id) + '">' +
+      '<td class="chk"><input type="checkbox" class="tk" ' + (S.tradeSel[v.id] ? 'checked' : '') + '></td>' +
+      '<td>' + esc(v.date) + '<div class="sub">' + esc(v.slipNo) + '</div></td>' +
+      '<td>' + kindBadge + '</td>' +
+      '<td>' + esc(v.clientName || '-') + (v.bizNo ? '<div class="sub">' + esc(v.bizNo) + '</div>' : '') + '</td>' +
+      '<td>' + esc(v.itemName) + '<div class="sub">' + esc([v.spec, v.unit].filter(Boolean).join(' · ')) + '</div></td>' +
+      '<td class="num">' + fmt(v.qty) + '</td>' +
+      '<td class="num">' + fmt(v.price) + '</td>' +
+      '<td class="num">' + fmt(v.amount) + '</td>' +
+      '<td class="num">' + fmt(v.tax) + '</td>' +
+      '<td class="num"><b>' + fmt(v.total) + '</b></td>' +
+      '<td style="font-size:12px">' + payCell + '</td>' +
+      '<td>' + invCell + '</td>' +
+      '<td style="font-size:12px;color:var(--muted)">' + esc(v.memo) + '</td>' +
+      '<td class="actions">' +
+        (v.kind === '판매' && !v.invoiceNo ? '<button class="btn sm primary" data-act="invoice">🧾 계산서</button> ' : '') +
+        '<button class="btn sm" data-act="print">🖨️ 명세표</button> ' +
+        (v.kind === '조정' ? '' : '<button class="btn sm" data-act="paid">' + (v.paid === '입금완료' ? '↩' : '💰') + '</button> ') +
+        '<button class="btn sm danger" data-act="del">🗑️</button>' +
+      '</td></tr>';
+  }).join('');
+  $('tradeBody').innerHTML = '<table class="list"><thead><tr>' +
+    '<th class="chk"><input type="checkbox" id="tradeCheckAll"></th>' +
+    '<th>일자 / 전표</th><th>구분</th><th>거래처</th><th>품목</th>' +
+    '<th style="text-align:right">수량</th><th style="text-align:right">단가</th>' +
+    '<th style="text-align:right">공급가액</th><th style="text-align:right">세액</th><th style="text-align:right">합계</th>' +
+    '<th>결제</th><th>계산서</th><th>비고</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+  $('tradeCheckAll').addEventListener('change', function(){
+    var on = this.checked;
+    list.forEach(function(v){ S.tradeSel[v.id] = on; });
+    renderTrades();
+  });
+  document.querySelectorAll('#tradeBody tbody tr').forEach(function(tr){
+    var v = list.filter(function(x){ return x.id === tr.dataset.id; })[0];
+    tr.querySelector('.tk').addEventListener('change', function(){
+      S.tradeSel[v.id] = this.checked;
+      renderTrades();
+    });
+    var bInv = tr.querySelector('[data-act="invoice"]');
+    if (bInv) bInv.addEventListener('click', function(){ linkSalesToInvoice([v.id]); });
+    tr.querySelector('[data-act="print"]').addEventListener('click', function(){ printStatement([v]); });
+    var bPaid = tr.querySelector('[data-act="paid"]');
+    if (bPaid) bPaid.addEventListener('click', function(){ setTradePaid([v.id], v.paid !== '입금완료'); });
+    tr.querySelector('[data-act="del"]').addEventListener('click', function(){ deleteTrades([v.id]); });
+  });
+}
+
+$('btnTradeInvoice').addEventListener('click', function(){
+  var ids = selectedTradeIds();
+  if (!ids.length) { toast('계산서로 발행할 판매 건을 선택해 주세요.', 'err'); return; }
+  linkSalesToInvoice(ids);
+});
+$('btnTradeStatement').addEventListener('click', function(){
+  var ids = selectedTradeIds();
+  var rows = S.trades.filter(function(t){ return ids.indexOf(t.id) >= 0; });
+  if (!rows.length) { toast('인쇄할 내역을 선택해 주세요.', 'err'); return; }
+  printStatement(rows);
+});
+$('btnTradeReceive').addEventListener('click', function(){
+  var ids = selectedTradeIds();
+  if (!ids.length) { toast('입금완료 처리할 내역을 선택해 주세요.', 'err'); return; }
+  setTradePaid(ids, true);
+});
+$('btnTradeUnreceive').addEventListener('click', function(){
+  var ids = selectedTradeIds();
+  if (!ids.length) { toast('미입금으로 되돌릴 내역을 선택해 주세요.', 'err'); return; }
+  setTradePaid(ids, false);
+});
+$('btnTradeDelete').addEventListener('click', function(){
+  var ids = selectedTradeIds();
+  if (!ids.length) { toast('삭제할 내역을 선택해 주세요.', 'err'); return; }
+  deleteTrades(ids);
+});
+
+function setTradePaid(ids, done){
+  api('trade.receive', {ids: ids, done: done}).then(function(res){
+    toast(res.message || '', res.ok ? 'ok' : 'err');
+    if (res.ok) loadTrades();
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+
+function deleteTrades(ids){
+  if (!confirm(ids.length + '건을 삭제할까요?\n삭제하면 재고가 원래대로 돌아갑니다. (세금계산서가 연결된 판매 건은 계산서 취소 후 삭제)')) return;
+  api('trade.delete', {ids: ids}).then(function(res){
+    toast(res.message || '', res.ok ? 'ok' : 'err');
+    if (res.ok) {
+      ids.forEach(function(id){ delete S.tradeSel[id]; });
+      loadItems(); loadTrades();
+    }
+  }).catch(function(e){ toast(e.message, 'err'); });
+}
+
+/* 판매 건 → 세금계산서 발행 탭 연결 */
+function linkSalesToInvoice(ids){
+  var rows = S.trades.filter(function(t){ return ids.indexOf(t.id) >= 0; });
+  if (!rows.length) { toast('판매 건을 선택해 주세요.', 'err'); return; }
+  var notSale = rows.filter(function(r){ return r.kind !== '판매'; });
+  if (notSale.length) { toast('판매 건만 세금계산서로 발행할 수 있습니다.', 'err'); return; }
+  var already = rows.filter(function(r){ return r.invoiceId && r.invoiceStatus !== '발행취소'; });
+  if (already.length) { toast('이미 계산서가 연결된 판매 건이 있습니다: ' + already[0].invoiceNo, 'err'); return; }
+  var names = {};
+  rows.forEach(function(r){ names[r.clientName] = true; });
+  if (Object.keys(names).length > 1) { toast('같은 거래처의 판매 건만 한 장의 계산서로 발행할 수 있습니다.', 'err'); return; }
+
+  switchTab('issue');
+  var c = S.clients.filter(function(x){ return x.name === rows[0].clientName; })[0];
+  if (c) { pickClient(c.id); pickerInput.value = c.name; }
+  else {
+    clearBuyer();
+    $('buyName').value = rows[0].clientName || '';
+    $('buyBizNo').value = rows[0].bizNo || '';
+  }
+  $('writeDate').value = rows[0].date || todayStr();
+  $('itemRows').innerHTML = '';
+  rows.forEach(function(r){
+    var tr = addItemRow();
+    tr.querySelector('.it-name').value = r.itemName || '';
+    tr.querySelector('.it-spec').value = r.spec || '';
+    tr.querySelector('.it-qty').value = r.qty || '';
+    tr.querySelector('.it-price').value = r.price || '';
+    tr.querySelector('.it-amount').value = String(r.amount || '');
+    tr.querySelector('.it-tax').value = String(r.tax || '');
+    tr.querySelector('.it-note').value = '';
+  });
+  updateTotals();
+  S.issueSaleIds = rows.map(function(r){ return r.id; });
+  showIssueBanner(rows);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  toast('판매 ' + rows.length + '건을 계산서 발행 화면에 채웠습니다. 발행하면 자동 연결됩니다.', 'ok');
+}
+
+function showIssueBanner(rows){
+  var el = $('issueSaleBanner');
+  if (!S.issueSaleIds.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  var total = 0;
+  (rows || []).forEach(function(r){ total += r.total || 0; });
+  el.classList.remove('hidden');
+  el.innerHTML = '<b>📦 판매 ' + S.issueSaleIds.length + '건 연결됨</b>' +
+    (rows && rows.length ? ' · ' + esc(rows[0].clientName) + ' · 합계 ' + won(total) : '') +
+    '<span class="hint">발행하면 이 판매 건들에 계산서 번호가 자동으로 연결됩니다.</span>' +
+    '<button class="btn sm" id="btnUnlinkSales" style="margin-left:auto">연결 해제</button>';
+  $('btnUnlinkSales').addEventListener('click', function(){
+    S.issueSaleIds = [];
+    showIssueBanner([]);
+    toast('판매 건 연결을 해제했습니다.');
+  });
+}
+
+/* 거래명세표 인쇄 */
+function printStatement(rows){
+  if (!rows || !rows.length) { toast('인쇄할 내역을 선택해 주세요.', 'err'); return; }
+  var sell = rows[0].kind !== '매입';
+  var comp = S.company || {};
+  var client = S.clients.filter(function(c){ return c.name === rows[0].clientName; })[0] ||
+    {name: rows[0].clientName, bizNo: rows[0].bizNo};
+  var sup = sell ? comp : client;
+  var buy = sell ? client : comp;
+  var sA = 0, sT = 0, sS = 0;
+  rows.forEach(function(r){ sA += r.amount; sT += r.tax; sS += r.total; });
+  var itemRows = rows.map(function(r){
+    return '<tr><td style="text-align:center">' + esc(r.date) + '</td><td>' + esc(r.itemName) + '</td>' +
+      '<td>' + esc(r.spec) + '</td><td style="text-align:center">' + esc(r.unit) + '</td>' +
+      '<td style="text-align:right">' + fmt(r.qty) + '</td><td style="text-align:right">' + fmt(r.price) + '</td>' +
+      '<td style="text-align:right">' + fmt(r.amount) + '</td><td style="text-align:right">' + fmt(r.tax) + '</td></tr>';
+  }).join('');
+  var body = '<style>' +
+      '@media print{ @page{size:A4;margin:12mm} body{margin:0} .no-print{display:none} }' +
+      'table.pr .sm{font-size:9.5px;color:#555}' +
+      '</style>' +
+    '<h1>거 래 명 세 표</h1>' +
+    '<div class="meta">' + (sell ? '판매(출고)' : '매입(입고)') + ' · 작성일자 ' + esc(rows[0].date) +
+      ' · 전표 ' + esc(rows[0].slipNo || '') + '</div>' +
+    '<table class="pr"><colgroup><col style="width:88px"><col><col style="width:88px"><col></colgroup>' +
+      '<tr><th>공급자</th><td>' + esc(sup.name || '') + '<div class="sm">' + esc(sup.bizNo || '') +
+        (sup.ceo ? ' · 대표 ' + esc(sup.ceo) : '') + '</div></td>' +
+      '<th>공급받는자</th><td>' + esc(buy.name || '') + '<div class="sm">' + esc(buy.bizNo || '') +
+        (buy.ceo ? ' · 대표 ' + esc(buy.ceo) : '') + '</div></td></tr>' +
+      '<tr><th>주소</th><td>' + esc(sup.addr || '') + '</td><th>주소</th><td>' + esc(buy.addr || '') + '</td></tr>' +
+      '<tr><th>결제구분</th><td>' + esc(rows[0].payType || '-') + '</td><th>비고</th><td>' + esc(rows[0].memo || '') + '</td></tr>' +
+    '</table>' +
+    '<table class="pr" style="margin-top:-1px"><thead><tr><th style="width:80px">일자</th><th>품목</th><th style="width:90px">규격</th>' +
+      '<th style="width:52px">단위</th><th class="n" style="width:64px">수량</th><th class="n" style="width:90px">단가</th>' +
+      '<th class="n" style="width:100px">공급가액</th><th class="n" style="width:86px">세액</th></tr></thead>' +
+    '<tbody>' + itemRows + '</tbody>' +
+    '<tfoot><tr><td colspan="4" style="text-align:center;font-weight:800;background:#eef2f8">합 계</td>' +
+      '<td style="text-align:right;font-weight:800;background:#eef2f8">' + fmt(rows.reduce(function(a,r){return a + r.qty;},0)) + '</td>' +
+      '<td style="background:#eef2f8"></td>' +
+      '<td style="text-align:right;font-weight:800;background:#eef2f8">' + fmt(sA) + '</td>' +
+      '<td style="text-align:right;font-weight:800;background:#eef2f8">' + fmt(sT) + '</td></tr>' +
+      '<tr><td colspan="6" style="text-align:right;font-weight:800">합계 금액</td>' +
+      '<td colspan="2" style="text-align:right;font-weight:800;font-size:12px">' + won(sS) + '</td></tr></tfoot>' +
+    '</table>' +
+    '<div class="foot">출력일시: ' + esc(new Date().toLocaleString('ko-KR')) + ' · 등록자: ' + esc(rows[0].by || '') +
+      ' · (주)제이비지종합건설</div>';
+  openPrintWindow('거래명세표 · ' + (sell ? buy.name : sup.name), body);
+}
+
+/* ============================================================
    모달
    ============================================================ */
 function openModal(title, bodyHtml, buttons, size){
@@ -1456,6 +2298,41 @@ function handleModalAction(b, el){
       toast(res.message||'', res.ok?'ok':'err');
       if (res.ok) openStaffModal();
     }).catch(function(e){ el.disabled=false; toast(e.message,'err'); });
+    return;
+  }
+
+  if (action === 'save-item') {
+    var it = { id: b.data && b.data.id ? b.data.id : '' };
+    document.querySelectorAll('[data-if]').forEach(function(inp){ it[inp.dataset.if] = inp.value.trim(); });
+    if (!it.name) { toast('품목명을 입력해 주세요.', 'err'); return; }
+    el.disabled = true;
+    api('item.save', {item: it}).then(function(res){
+      el.disabled = false;
+      if (res.ok) { toast(res.message || '', 'ok'); closeModal(); loadItems(); renderTradeItemOptions(); }
+      else if (res.code === 'dup') {
+        if (confirm(res.message + '\n\n그래도 저장할까요?')) {
+          it.allowDup = true;
+          api('item.save', {item: it}).then(function(r2){
+            toast(r2.message || '', r2.ok ? 'ok' : 'err');
+            if (r2.ok) { closeModal(); loadItems(); renderTradeItemOptions(); }
+          });
+        }
+      } else { toast(res.message || '', 'err'); }
+    }).catch(function(e){ el.disabled = false; toast(e.message, 'err'); });
+    return;
+  }
+
+  if (action === 'adjust-item') {
+    var delta = $('adjDelta').value.trim();
+    var reason = $('adjReason').value.trim();
+    if (!num(delta)) { toast('조정 수량을 입력해 주세요.', 'err'); return; }
+    if (!reason) { toast('재고 조정 사유를 입력해 주세요.', 'err'); $('adjReason').focus(); return; }
+    el.disabled = true;
+    api('item.adjust', {id: b.data.id, delta: delta, reason: reason}).then(function(res){
+      el.disabled = false;
+      toast(res.message || '', res.ok ? 'ok' : 'err');
+      if (res.ok) { closeModal(); loadItems(); }
+    }).catch(function(e){ el.disabled = false; toast(e.message, 'err'); });
     return;
   }
 
