@@ -1840,7 +1840,6 @@ function resetTradeLines(){
   $('tradeLineRows').innerHTML = '';
   addTradeLine(); addTradeLine();
   tradeTotals();
-  $('tradeSaveResult').innerHTML = '';
 }
 
 $('btnTradeAddLine').addEventListener('click', function(){ addTradeLine(); });
@@ -1954,6 +1953,7 @@ $('btnTradeSave').addEventListener('click', function(){
 
 $('btnTradeReset').addEventListener('click', function(){
   resetTradeLines();
+  $('tradeSaveResult').innerHTML = '';
   S.tradeClientId = ''; S.tradeClientName = ''; S.tradeClientBizNo = '';
   tPickerInput.value = ''; $('tradeMemo').value = ''; $('tradeDate').value = todayStr();
 });
@@ -2000,9 +2000,11 @@ function renderTrades(){
   var rows = list.map(function(v){
     var kindBadge = v.kind === '판매' ? '<span class="badge sale">판매</span>' :
       (v.kind === '매입' ? '<span class="badge buy">매입</span>' : '<span class="badge adj">조정</span>');
-    var invCell = v.invoiceNo
-      ? '<span class="badge ' + (v.invoiceStatus === '발행취소' ? 'off' : 'inv') + '">' + esc(v.invoiceStatus === '발행취소' ? '취소 ' + v.invoiceNo : v.invoiceNo) + '</span>'
-      : '<span class="badge off">미발행</span>';
+    var invCell = v.kind !== '판매'
+      ? '<span class="badge adj">-</span>'
+      : (v.invoiceNo
+        ? '<span class="badge ' + (v.invoiceStatus === '발행취소' ? 'off' : 'inv') + '">' + esc(v.invoiceStatus === '발행취소' ? '취소 ' + v.invoiceNo : v.invoiceNo) + '</span>'
+        : '<span class="badge off">미발행</span>');
     var payCell = v.kind === '조정' ? '<span class="badge adj">-</span>' :
       (esc(v.payType) + ' ' + (v.paid === '입금완료'
         ? '<span class="badge paid">입금완료</span>'
