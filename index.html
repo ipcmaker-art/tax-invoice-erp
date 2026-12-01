@@ -629,6 +629,27 @@ var S = {
    ============================================================ */
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+/* 🔒 비밀번호 규칙 (2026-12-02) — 서버(Code.gs passwordPolicyProblem_)와 같은 규칙.
+   새로 정하거나 바꾼 비밀번호만: 영문 + 숫자 + 특수문자를 모두 넣은 4~40자.
+   이미 쓰고 있는 예전 비밀번호는 그대로 로그인된다. */
+var PASSWORD_SPECIAL_CHARS = '!@#$%^&*()_-+={}[];:\'",.<>/?\\|~`';
+function passwordPolicyProblem(pw){
+  var raw = String(pw==null?'':pw).trim();
+  if (!raw) return '비밀번호를 입력해 주세요.';
+  if (raw.length < 4) return '비밀번호는 4자 이상으로 정해 주세요.';
+  if (raw.length > 40) return '비밀번호는 40자 이내로 정해 주세요.';
+  var hasLetter=false, hasDigit=false, hasSpecial=false;
+  for (var i=0;i<raw.length;i++){
+    var ch = raw.charAt(i);
+    if (/[A-Za-z]/.test(ch)) { hasLetter = true; continue; }
+    if (/[0-9]/.test(ch)) { hasDigit = true; continue; }
+    if (PASSWORD_SPECIAL_CHARS.indexOf(ch) >= 0) { hasSpecial = true; continue; }
+    return '비밀번호에는 영문·숫자·특수문자만 쓸 수 있습니다. (띄어쓰기·한글은 넣을 수 없습니다)';
+  }
+  if (!hasLetter || !hasDigit || !hasSpecial) return '비밀번호는 영문·숫자·특수문자를 모두 넣어 4자 이상으로 정해 주세요. (예: jbg1!)';
+  return '';
+}
 function fmt(n){ n = Number(n||0); return n.toLocaleString('ko-KR'); }
 function won(n){ return fmt(n) + '원'; }
 function todayStr(){
@@ -1114,13 +1135,13 @@ function openStaffModal(){
     }).join('');
     var html = '<div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px">'+
       '<div class="field grow"><label>이름</label><input id="newStaffName" placeholder="직원 이름"></div>'+
-      '<div class="field"><label>비밀번호</label><input id="newStaffPw" placeholder="4자 이상"></div>'+
+      '<div class="field"><label>비밀번호</label><input id="newStaffPw" placeholder="영문+숫자+특수문자 4자 이상"></div>'+
       '<div class="field"><label>권한</label><select id="newStaffRole">'+
         '<option>직원</option><option>경리</option><option>최고관리자</option></select></div>'+
       '<button class="btn primary" id="btnAddStaff">＋ 추가</button></div>'+
       '<table class="list"><thead><tr><th>이름</th><th>권한</th><th>상태</th><th>최근 로그인</th><th></th></tr></thead>'+
       '<tbody id="staffBody">'+rows+'</tbody></table>'+
-      '<p class="note" style="margin-top:14px">권한 · <b>최고관리자</b>: 모든 기능 + 직원·팝빌 설정 / <b>경리</b>: 발행·취소·거래처 관리·우리회사 정보 / <b>직원</b>: 발행과 조회</p>';
+      '<p class="note" style="margin-top:14px">비밀번호는 <b>영문+숫자+특수문자를 모두 넣은 4~40자</b>(예: jbg1!)로 정해 주세요. 예전 비밀번호로 만든 계정은 그대로 로그인됩니다.<br>권한 · <b>최고관리자</b>: 모든 기능 + 직원·팝빌 설정 / <b>경리</b>: 발행·취소·거래처 관리·우리회사 정보 / <b>직원</b>: 발행과 조회</p>';
     openModal('👥 직원 관리', html, [
       {label:'전체 로그아웃', cls:'', action:'kill-sessions'},
       {label:'닫기', cls:'', action:'close'}
@@ -1131,7 +1152,8 @@ function openStaffModal(){
       var pw = $('newStaffPw').value;
       var role = $('newStaffRole').value;
       if (!name) { toast('이름을 입력해 주세요.','err'); return; }
-      if (pw.length < 4) { toast('비밀번호는 4자 이상으로 정해 주세요.','err'); return; }
+      var pwProblem = passwordPolicyProblem(pw);
+      if (pwProblem) { toast(pwProblem,'err'); return; }
       api('staff.save', {staff:{name:name, password:pw, role:role, status:'사용'}}).then(function(r){
         toast(r.message||'', r.ok?'ok':'err');
         if (r.ok) openStaffModal();
@@ -1148,7 +1170,7 @@ function openStaffModal(){
           '</select></div>'+
           '<div class="field"><label>상태</label><select id="edStaffStatus">'+
             '<option'+(s.status!=='중지'?' selected':'')+'>사용</option><option'+(s.status==='중지'?' selected':'')+'>중지</option></select></div>'+
-          '<div class="field"><label>새 비밀번호 (변경할 때만)</label><input id="edStaffPw" placeholder="비우면 그대로"></div>'+
+          '<div class="field"><label>새 비밀번호 (변경할 때만)</label><input id="edStaffPw" placeholder="비우면 그대로 · 영문+숫자+특수문자 4자 이상"></div>'+
         '</div>';
         openModal('직원 수정 · ' + s.name, body, [
           {label:'저장', cls:'primary', action:'edit-staff', data:{id:id}}
@@ -2294,6 +2316,11 @@ function handleModalAction(b, el){
       status: $('edStaffStatus').value,
       password: $('edStaffPw').value
     };
+    // 🔒 새 비밀번호를 넣었을 때만 규칙 검사 (비우면 그대로 둔다)
+    if (st.password) {
+      var pwProblem2 = passwordPolicyProblem(st.password);
+      if (pwProblem2) { toast(pwProblem2,'err'); return; }
+    }
     el.disabled = true;
     api('staff.save', {staff:st}).then(function(res){
       el.disabled = false;
