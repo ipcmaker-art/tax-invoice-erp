@@ -2545,8 +2545,10 @@ function pbList(){
   nasCall('list', {month: ask}, 30000).then(function(r){
     if (!r.ok) { pbOut('<div class="kv">' + esc(r.message||r.code||'') + '</div>', true); return; }
     var rows = (r.list||[]).map(function(x){
+      var tot = (x.totalAmount !== undefined && x.totalAmount !== null && x.totalAmount !== '')
+        ? num(x.totalAmount) : (num(x.supplyCostTotal) + num(x.taxTotal));
       return '<tr><td>' + esc(x.writeDate||'') + '</td><td>' + esc(x.invoicerMgtKey||'') + '</td>' +
-             '<td>' + esc(x.invoiceeCorpName||'') + '</td><td style="text-align:right">' + fmt(x.totalAmount||0) + '</td>' +
+             '<td>' + esc(x.invoiceeCorpName||'') + '</td><td style="text-align:right">' + fmt(tot) + '</td>' +
              '<td>' + esc(PB_STATE_TEXT[x.stateCode] || ('상태 ' + (x.stateCode==null?'?':x.stateCode))) + '</td></tr>';
     }).join('');
     pbOut('<div class="kv">팝빌 테스트 발행내역 <b>' + (r.total||0) + '건</b> (' + esc(r.sdate||'') + '~' + esc(r.edate||'') + ')</div>', false);
