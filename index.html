@@ -1114,6 +1114,9 @@ function issueViaNas(payload, saleIds){
     client: payload.buyer,
     items: payload.items
   };
+  /* 운영 모드 — 화면에서 '국세청으로 실제 전송됩니다'를 확인한 발행만 통과시킨다.
+     NAS 는 설정의 productionApproved 와 이 값(allowProd=YES)을 모두 확인한다(이중 잠금). */
+  if ((PB.mode || 'TEST') === 'PROD') nasPayload.allowProd = 'YES';
   $('issueResult').innerHTML = '<div class="issue-result"><div class="kv"><span class="loading"></span> 팝빌에 발행하는 중…</div></div>';
   nasCall('issue', nasPayload, 90000).then(function(r){
     if (!r.ok) {
