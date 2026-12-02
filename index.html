@@ -304,6 +304,7 @@ table.list td .sub{font-size:11.5px; color:var(--muted)}
     <button class="hbtn" id="btnCert">🔐 공인인증서 등록 <span class="mini-badge" id="certState">미등록</span></button>
     <button class="hbtn" id="btnCompany">🏢 우리회사 정보</button>
     <button class="hbtn" id="btnSettings">⚙️ 팝빌 연동 설정</button>
+    <button class="hbtn" id="btnPbTest">🔌 팝빌 테스트 연동</button>
     <button class="hbtn" id="btnStaff">👥 직원 관리</button>
     <div class="who"><b id="whoName">-</b><span id="whoRole">-</span></div>
     <button class="hbtn ghost" id="btnLogout">로그아웃</button>
@@ -1101,18 +1102,17 @@ function openSettingsModal(showGuide){
     if (showGuide && !s.linked) {
       html += '<p class="note">아직 <b>팝빌 연동 전</b>입니다. 지금은 <b>테스트발행</b>으로 시트에만 기록되고 국세청으로 전송되지 않습니다.<br>실제 발행을 하려면 팝빌에서 LinkID·SecretKey를 발급받아 아래에 저장하세요.</p>';
     }
+    html += '<p class="note">🔒 <b>SecretKey는 이 화면에 넣지 않습니다.</b> 팝빌 비밀키는 NAS 서버(`/volume1/jbg_apps/data/popbill_config.json`)에만 저장되어 있고, 실제 팝빌 호출도 NAS가 합니다.<br>아래 값들은 화면 기록용이며, 실연동 상태·테스트 발행은 상단 <b>[🔌 팝빌 테스트 연동]</b>에서 확인하세요.</p>';
     html += '<div class="form-grid">'+
-      '<div class="field"><label>LinkID (팝빌 아이디)</label><input id="setLinkID" value="'+esc(s.linkID)+'" placeholder="예) 1234567890"></div>'+
+      '<div class="field"><label>LinkID (팝빌 아이디)</label><input id="setLinkID" value="'+esc(s.linkID)+'" placeholder="예) JBGPB"></div>'+
       '<div class="field"><label>모드</label><select id="setMode">'+
         '<option value="TEST"'+(s.mode==='TEST'?' selected':'')+'>테스트 (test.popbill.com)</option>'+
         '<option value="PROD"'+(s.mode==='PROD'?' selected':'')+'>운영 (popbill.taxinvoice.co.kr)</option>'+
       '</select></div>'+
-      '<div class="field full"><label>SecretKey '+(s.hasSecret?'<span style="color:#0f7a4d">(저장됨: '+esc(s.secretMasked)+')</span>':'')+'</label>'+
-        '<input id="setSecret" placeholder="'+(s.hasSecret?'변경할 때만 입력 (비우면 기존 키 유지)':'SecretKey 를 입력하세요')+'"></div>'+
       '<div class="field"><label>팝빌 회원 사업자번호</label><input id="setCorpNum" value="'+esc(s.corpNum)+'" placeholder="000-00-00000"></div>'+
-      '<div class="field"><label>연동 상태</label><input value="'+(s.linked?'연동됨':'미연동 (테스트 모드)')+'" readonly></div>'+
+      '<div class="field"><label>연동 상태(화면 기록)</label><input value="'+(s.linked?'연동됨':'미연동')+'" readonly></div>'+
     '</div>';
-    html += '<p class="note" style="margin-top:14px">· 저장된 SecretKey는 다시 화면에 표시되지 않습니다(끝 4자리만).<br>· 팝빌 연동 후 발행하면 <b>RegistIssue</b>로 실제 발행·전송됩니다.<br>· 인증서 등록은 상단 [🔐 공인인증서 등록]에서 진행합니다.</p>';
+    html += '<p class="note" style="margin-top:14px">· 실제 연동 확인은 [🔌 팝빌 테스트 연동]에서 NAS로 확인합니다.<br>· 공동인증서 등록도 그 화면의 [🔐 인증서 등록]을 쓰세요(1회용 주소를 만들어 줍니다).</p>';
     openModal('⚙️ 팝빌 연동 설정', html, [{label:'저장', cls:'primary', action:'save-settings'}], 'narrow');
   }).catch(function(e){ toast(e.message,'err'); });
 }
@@ -2272,9 +2272,9 @@ function handleModalAction(b, el){
   }
 
   if (action === 'save-settings') {
+    // SecretKey 는 절대 화면·시트로 보내지 않는다(서버 = NAS 비공개 설정 파일에만).
     var s = {
       linkID: $('setLinkID').value.trim(),
-      secretKey: $('setSecret').value,
       mode: $('setMode').value,
       corpNum: $('setCorpNum').value.trim()
     };
@@ -2373,6 +2373,187 @@ function handleModalAction(b, el){
     });
     return;
   }
+}
+
+/* ============================================================
+   🔌 팝빌 테스트 연동 (NAS /erp 직결)
+   — 비밀키(SecretKey)는 NAS 서버에만 있다. 화면은 '연동 열쇠(erpKey)'만 갖는다.
+   ============================================================ */
+var NAS_STORE = 'jbgErpNas';
+var PB_STATE_TEXT = {100:'임시저장'};
+
+function nasCfg(){
+  try {
+    var j = JSON.parse(localStorage.getItem(NAS_STORE) || '{}');
+    return {url: j.url || 'https://dsnine.i234.me:5001', key: j.key || ''};
+  } catch(e) { return {url:'https://dsnine.i234.me:5001', key:''}; }
+}
+function nasSaveCfg(url, key){
+  localStorage.setItem(NAS_STORE, JSON.stringify({url:url, key:key}));
+}
+function nasCall(action, data, timeoutMs){
+  var cfg = nasCfg();
+  if (!cfg.key) return Promise.reject(new Error('연동 열쇠를 먼저 입력하고 [저장]해 주세요.'));
+  var url = String(cfg.url||'').replace(/\/+$/,'') + '/erp';
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs || 45000);
+  var body = Object.assign({action: action, key: cfg.key}, data || {});
+  return fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'X-ERP-Key': cfg.key},
+    body: JSON.stringify(body),
+    signal: ctrl.signal
+  }).then(function(r){
+    clearTimeout(timer);
+    return r.text();
+  }).then(function(txt){
+    try { return JSON.parse(txt); }
+    catch(e){ throw new Error('NAS 응답을 읽지 못했습니다: ' + String(txt||'').slice(0,140)); }
+  }).catch(function(err){
+    clearTimeout(timer);
+    if (err && err.name === 'AbortError') throw new Error('NAS 응답이 없습니다(시간 초과). 서버가 켜져 있는지 확인해 주세요.');
+    if (err && /Failed to fetch|NetworkError|Load failed/i.test(String(err.message||err))) {
+      throw new Error('NAS에 연결하지 못했습니다. 주소·인터넷·서버 상태를 확인해 주세요.');
+    }
+    throw err;
+  });
+}
+
+$('btnPbTest').addEventListener('click', openPbTestModal);
+function openPbTestModal(){
+  var c = nasCfg();
+  var html =
+    '<p class="note">팝빌 <b>테스트 환경</b>입니다. 국세청으로 실제 전송되지 않고, 발행 시험은 테스트 사이트에만 쌓입니다.<br>비밀키(SecretKey)는 NAS 서버에만 있고 이 화면에는 없습니다. 아래 <b>연동 열쇠</b>는 NAS가 발급한 열쇠입니다.</p>'+
+    '<div class="form-grid">'+
+      '<div class="field full"><label>NAS 서버 주소</label><input id="nasUrl" value="'+esc(c.url)+'" placeholder="https://dsnine.i234.me:5001"></div>'+
+      '<div class="field full"><label>연동 열쇠 (NAS popbill_config.json 의 erpKey)</label><input id="nasKey" type="password" value="'+esc(c.key)+'" placeholder="열쇠를 붙여넣으세요"></div>'+
+    '</div>'+
+    '<div class="row" style="margin-top:10px; gap:8px">'+
+      '<button class="btn sm primary" id="nasSaveBtn">저장</button>'+
+      '<button class="btn sm" id="nasStatusBtn">🔍 연동 상태 확인</button>'+
+      '<button class="btn sm" id="pbCertBtn">🔐 인증서 등록(테스트)</button>'+
+      '<button class="btn sm" id="pbChargeBtn">💳 포인트 충전</button>'+
+    '</div>'+
+    '<div id="pbTestOut" class="issue-result" style="margin-top:12px"><div class="kv">[연동 상태 확인]을 눌러 주세요.</div></div>'+
+    '<div class="row" style="margin-top:12px; gap:8px; flex-wrap:wrap">'+
+      '<button class="btn sm" id="pbRegistBtn">📝 임시저장(전송 없음)</button>'+
+      '<button class="btn sm primary" id="pbIssueBtn">🧾 테스트 발행</button>'+
+      '<button class="btn sm" id="pbListBtn">📋 팝빌 발행내역</button>'+
+    '</div>'+
+    '<div id="pbTestList" class="note" style="margin-top:12px"></div>';
+  openModal('🔌 팝빌 테스트 연동 (NAS)', html, null, 'wide');
+
+  $('nasSaveBtn').addEventListener('click', function(){
+    var url = $('nasUrl').value.trim().replace(/\/+$/,'');
+    var key = $('nasKey').value.trim();
+    if (!url) { toast('NAS 주소를 입력해 주세요.','err'); return; }
+    nasSaveCfg(url, key);
+    toast('저장했습니다.', 'ok');
+    pbStatus();
+  });
+  $('nasStatusBtn').addEventListener('click', pbStatus);
+  $('pbCertBtn').addEventListener('click', function(){
+    nasCall('certurl').then(function(res){
+      if (res.ok && res.url) {
+        window.open(res.url, '_blank', 'width=1000,height=820');
+        toast('인증서 등록 창을 열었습니다. 등록을 마치면 [연동 상태 확인]을 다시 눌러 주세요.', 'ok');
+      } else { toast(res.message || '인증서 등록 주소를 받지 못했습니다.', 'err'); }
+    }).catch(function(e){ toast(e.message, 'err'); });
+  });
+  $('pbChargeBtn').addEventListener('click', function(){
+    nasCall('chargeurl').then(function(res){
+      if (res.ok && res.url) window.open(res.url, '_blank', 'width=1000,height=820');
+      else toast(res.message || '충전 주소를 받지 못했습니다.', 'err');
+    }).catch(function(e){ toast(e.message, 'err'); });
+  });
+  $('pbRegistBtn').addEventListener('click', function(){ pbSend('regist'); });
+  $('pbIssueBtn').addEventListener('click', function(){ pbSend('issue'); });
+  $('pbListBtn').addEventListener('click', pbList);
+}
+
+function pbOut(html, warn){
+  var el = $('pbTestOut');
+  if (!el) return;
+  el.className = 'issue-result' + (warn ? ' warn' : '');
+  el.innerHTML = html;
+}
+
+function pbStatus(){
+  pbOut('<div class="kv"><span class="loading"></span> 확인 중…</div>');
+  nasCall('status', {}, 30000).then(function(r){
+    if (!r.ok) {
+      pbOut('<div class="r-title">연동 확인 실패</div><div class="kv">'+esc(r.message||r.code||'')+'</div>', true);
+      return;
+    }
+    var point = r.point ? (fmt(r.point.remainPoint) + '점') : '조회 실패';
+    var charge = r.charge ? (esc(r.charge.rateSystem||'') + ' · 건당 ' + esc(r.charge.unitCost||'?') + '원') : '조회 실패';
+    var cert = r.cert && r.cert.registered ? '등록됨' : '미등록';
+    pbOut(
+      '<div class="r-title">' + (r.cert && r.cert.registered ? '✔ 연동 정상' : '⚠ 연동됨 · 공동인증서 미등록') + '</div>'+
+      '<div class="kv">팝빌 ' + esc((r.mode==='PROD'?'운영':'테스트') + ' 환경') + ' · LinkID <b>' + esc(r.linkID||'') + '</b> · 사업자번호 <b>' + esc(r.corpNum||'') + '</b></div>'+
+      '<div class="kv">포인트 잔액 <b>' + point + '</b> · 요금제 ' + charge + '</div>'+
+      '<div class="kv">공동인증서 <b>' + cert + '</b>' + (r.cert && r.cert.registered ? '' : ' — 발행하려면 [🔐 인증서 등록]에서 먼저 등록하세요.') + '</div>'+
+      '<div class="kv" style="color:#7b8698">확인 시각 ' + esc(r.checkedAt||'') + '</div>',
+      !(r.cert && r.cert.registered));
+  }).catch(function(e){ pbOut('<div class="r-title">연결 실패</div><div class="kv">'+esc(e.message)+'</div>', true); });
+}
+
+function pbSend(kind){
+  var items = readItems();
+  if (!items.length) { toast('먼저 [세금계산서 발행] 탭에 품목을 입력해 주세요.', 'err'); return; }
+  if (!$('buyName').value.trim() || !$('buyBizNo').value.trim()) {
+    toast('공급받는자 상호·사업자번호를 입력해 주세요.', 'err'); return;
+  }
+  var buyer = {
+    name: $('buyName').value.trim(), bizNo: $('buyBizNo').value.trim(), ceo: $('buyCeo').value.trim(),
+    addr: $('buyAddr').value.trim(), bizType: $('buyBizType').value.trim(), bizItem: $('buyBizItem').value.trim(),
+    email: $('buyEmail').value.trim(), tel: $('buyTel').value.trim()
+  };
+  var supplier = {
+    name: S.company.name||'', ceo: S.company.ceo||'', addr: S.company.addr||'',
+    bizType: S.company.bizType||'', bizItem: S.company.bizItem||'', email: S.company.email||'',
+    tel: S.company.tel||'', manager: S.company.manager||''
+  };
+  var payload = {
+    writeDate: $('writeDate').value || todayStr(),
+    memo: ($('issueMemo').value || '').trim() || 'ERP 테스트 발행',
+    company: supplier, client: buyer, items: items
+  };
+  var label = kind === 'issue' ? '테스트 발행' : '임시저장';
+  var t = updateTotals();
+  if (!confirm(label + '할까요?\n\n공급받는자: ' + buyer.name + '\n합계: ' + won(t.supply + t.tax) +
+      (kind === 'issue' ? '\n\n※ 팝빌 테스트 환경 — 국세청으로 실제 전송되지 않습니다.' : '\n\n※ 국세청 전송 없이 임시저장만 합니다.'))) return;
+  pbOut('<div class="kv"><span class="loading"></span> ' + label + ' 중…</div>');
+  nasCall(kind, payload, 60000).then(function(r){
+    if (!r.ok) {
+      pbOut('<div class="r-title">' + label + ' 실패</div><div class="kv">' + esc(r.message||r.code||'') + '</div>', true);
+      toast(r.message || (label + ' 실패'), 'err');
+      return;
+    }
+    pbOut('<div class="r-title">✔ ' + label + ' 완료</div>'+
+          '<div class="kv">문서번호 <b>' + esc(r.mgtKey||'') + '</b></div>'+
+          '<div class="kv">' + esc(r.message||'') + '</div>', false);
+    toast(label + ' 완료', 'ok');
+  }).catch(function(e){ pbOut('<div class="r-title">' + label + ' 실패</div><div class="kv">' + esc(e.message) + '</div>', true); });
+}
+
+function pbList(){
+  var month = (function(){ var d = new Date(); var m = d.getMonth()+1; return d.getFullYear() + '-' + (m<10?'0':'') + m; })();
+  var ask = prompt('조회할 월 (YYYY-MM)', month);
+  if (!ask) return;
+  pbOut('<div class="kv"><span class="loading"></span> 조회 중…</div>');
+  nasCall('list', {month: ask}, 30000).then(function(r){
+    if (!r.ok) { pbOut('<div class="kv">' + esc(r.message||r.code||'') + '</div>', true); return; }
+    var rows = (r.list||[]).map(function(x){
+      return '<tr><td>' + esc(x.writeDate||'') + '</td><td>' + esc(x.invoicerMgtKey||'') + '</td>' +
+             '<td>' + esc(x.invoiceeCorpName||'') + '</td><td style="text-align:right">' + fmt(x.totalAmount||0) + '</td>' +
+             '<td>' + esc(PB_STATE_TEXT[x.stateCode] || ('상태 ' + (x.stateCode==null?'?':x.stateCode))) + '</td></tr>';
+    }).join('');
+    pbOut('<div class="kv">팝빌 테스트 발행내역 <b>' + (r.total||0) + '건</b> (' + esc(r.sdate||'') + '~' + esc(r.edate||'') + ')</div>', false);
+    $('pbTestList').innerHTML = rows
+      ? '<table class="items-table"><thead><tr><th>작성일</th><th>문서번호</th><th>공급받는자</th><th style="text-align:right">합계</th><th>상태</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      : '발행내역이 없습니다.';
+  }).catch(function(e){ pbOut('<div class="kv">' + esc(e.message) + '</div>', true); });
 }
 
 /* ============================================================
