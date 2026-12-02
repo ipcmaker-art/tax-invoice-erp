@@ -1,0 +1,13 @@
+/* 임시 정리 스크립트 (2026-12-03) — API 회귀시험으로 생긴 오늘 날짜의 '발행취소' 계산서 행만 지운다.
+   실행 뒤 이 파일은 삭제한다(배포 버전에는 들어가지 않음). */
+function jbgCleanupTestInvoices() {
+  var sh = sheet_(TABS.invoice);
+  var rows = readAll_(TABS.invoice);
+  var targets = [];
+  rows.forEach(function (r) {
+    var no = str_(r['계산서번호']);
+    if (no.indexOf('20261203-') === 0 && str_(r['상태']) === STATUS.CANCELED) targets.push(Number(r._row));
+  });
+  targets.sort(function (a, b) { return b - a; }).forEach(function (n) { sh.deleteRow(n); });
+  return 'deleted=' + targets.length + ' rows=' + JSON.stringify(targets);
+}
